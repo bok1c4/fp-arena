@@ -23,7 +23,7 @@
   .neon .traka{background:#1b2040} .neon #zivot{background:linear-gradient(90deg,#33e1ff,#5b8cff);box-shadow:0 0 10px #33e1ff}
   .neon #oznaka{border-radius:99px;border:1px solid #ff4fd8;color:#ff9be9;box-shadow:0 0 10px #ff4fd855}
   .neon .tasteri,.neon #poruka{background:#0f1226;color:#7c86b8;border-top:1px solid #23284a}
-  .retro{background:#0a120a;border:2px solid #2c5a2c;border-radius:4px}
+  #igra.retro{background:#0a120a;border:2px solid #2c5a2c;border-radius:4px}
   .retro #hud,.retro .tasteri,.retro #poruka{font-family:Consolas,"Courier New",monospace;background:#0d180d;color:#6dff6d;text-transform:uppercase}
   .retro #hud{border-bottom:2px solid #2c5a2c} .retro #hud b{color:#c8ffc8}
   .retro .traka{background:#143014;border-radius:0} .retro #zivot{background:#6dff6d}
@@ -314,7 +314,164 @@ const komandeAutopilota = (svet) => {
   return {dx: znak(zbir.x), dy: znak(zbir.y), puca: !!meta, ciljX: cilj.x, ciljY: cilj.y};
 };
 
-const pokreni = () => {};
+// ---------- Stanje ljuske ----------
+const ISTORIJA = 600;   // koliko frejmova unazad se moze premotati
+const pocetnoStanje = (seme = 1) => ({svet: pocetniSvet(seme), istorija: [], autopilot: false, tema: "neon", premotava: false});
+
+// Jedan frejm: premotavanje (R), korak igre, ili mirovanje posle kraja
+const okvir = (stanje, sirovo) => {
+  if (sirovo.tasteri.KeyR && stanje.istorija.length > 0) {
+    return {...stanje, svet: stanje.istorija[stanje.istorija.length - 1], istorija: stanje.istorija.slice(0, -1), premotava: true};
+  }
+  if (stanje.svet.status === "igra") {
+    const komande = stanje.autopilot ? komandeAutopilota(stanje.svet) : komandeSaTastature(sirovo);
+    return {...stanje, svet: korak({...stanje.svet, komande}), istorija: [...stanje.istorija, stanje.svet].slice(-ISTORIJA), premotava: false};
+  }
+  return {...stanje, premotava: false};
+};
+
+const prebaciAutopilot = (stanje) => ({...stanje, autopilot: !stanje.autopilot});
+const sledecaTema = (stanje) => ({...stanje, tema: stanje.tema === "neon" ? "retro" : "neon"});
+const novaIgra = (stanje) => ({...pocetnoStanje(stanje.svet.seme + 1), tema: stanje.tema, autopilot: stanje.autopilot});
+
+// ---------- Teme ----------
+const krug = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+const kvadrat = (ctx, x, y, r) => ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+const TEME = {
+  neon: {pozadina: "#0b0d1a", mreza: "#1a2046", igrac: "#33e1ff", juri: "#ff4f6d", kruzi: "#ffb13b", plasljiv: "#b06bff",
+    metak: "#fff7a8", cestice: ["#ff4f6d", "#ffb13b", "#fff7a8"], sjaj: 18, trag: true, oblik: krug},
+  retro: {pozadina: "#0a120a", mreza: "#102410", igrac: "#c8ffc8", juri: "#6dff6d", kruzi: "#ffd84f", plasljiv: "#3fa63f",
+    metak: "#c8ffc8", cestice: ["#6dff6d", "#ffd84f"], sjaj: 0, trag: false, oblik: kvadrat},
+};
+
+// ---------- Crtanje (nečist sistem) ----------
+const renderSystem = (stanje) => {
+  const {svet} = stanje;
+  const tema = TEME[stanje.tema];
+  const ctx = document.getElementById("platno").getContext("2d");
+  const sa = (oznaka) => svet.entiteti.filter((e) => e[oznaka]);
+  const boja = (b) => { ctx.fillStyle = b; ctx.shadowColor = b; ctx.shadowBlur = tema.sjaj; };
+  const crta = (x1, y1, x2, y2) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  // pozadina i mreza (linije na svakih 25 px)
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = tema.pozadina;
+  ctx.fillRect(0, 0, SIRINA, VISINA);
+  ctx.strokeStyle = tema.mreza;
+  ctx.lineWidth = 1;
+  Array.from({length: 33}, (_, i) => i * 25).forEach((p) => {
+    crta(p, 0, p, VISINA);
+    crta(0, p, SIRINA, p);
+  });
+  // cestice blede sa preostalim trajanjem
+  sa("Particle").forEach((e) => {
+    ctx.globalAlpha = e.Lifetime.preostalo / e.Lifetime.ukupno;
+    boja(tema.cestice[e.id % tema.cestice.length]);
+    tema.oblik(ctx, e.Position.x, e.Position.y, 2.5);
+  });
+  ctx.globalAlpha = 1;
+  // metci; neon ima i trag suprotno od brzine
+  sa("Bullet").forEach((e) => {
+    const b = e.Bullet.vlasnik === "igrac" ? tema.metak : tema.kruzi;
+    const {x, y} = e.Position;
+    boja(b);
+    if (tema.trag) {
+      ctx.strokeStyle = b;
+      ctx.lineWidth = 3;
+      crta(x, y, x - e.Velocity.dx * 3, y - e.Velocity.dy * 3);
+    }
+    tema.oblik(ctx, x, y, 3);
+  });
+  // protivnici sa trakom zivota
+  sa("Enemy").forEach((e) => {
+    const {x, y} = e.Position;
+    boja(tema[e.Enemy.tip]);
+    tema.oblik(ctx, x, y, e.Collider.r);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = tema.mreza;
+    ctx.fillRect(x - 12, y - e.Collider.r - 9, 24, 3);
+    ctx.fillStyle = tema[e.Enemy.tip];
+    ctx.fillRect(x - 12, y - e.Collider.r - 9, 24 * e.Health.hp / e.Health.max, 3);
+  });
+  // igrac: nisan (isprekidana linija), telo i cev
+  sa("Player").forEach((e) => {
+    const {x, y} = e.Position;
+    const u = smer(x, y, svet.komande.ciljX, svet.komande.ciljY);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = tema.igrac;
+    ctx.globalAlpha = 0.35;
+    ctx.setLineDash([4, 6]);
+    crta(x, y, x + u.x * 240, y + u.y * 240);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    boja(tema.igrac);
+    tema.oblik(ctx, x, y, e.Collider.r);
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 4;
+    crta(x, y, x + u.x * 22, y + u.y * 22);
+  });
+  // preliv dok traje premotavanje, tekst na kraju igre
+  ctx.textAlign = "center";
+  if (stanje.premotava) {
+    ctx.fillStyle = "#3b5bff33";
+    ctx.fillRect(0, 0, SIRINA, VISINA);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "96px sans-serif";
+    ctx.fillText("⏪", SIRINA / 2, VISINA / 2 + 30);
+  }
+  if (svet.status === "kraj") {
+    ctx.fillStyle = tema.igrac;
+    ctx.font = "28px sans-serif";
+    ctx.fillText("Kraj — Enter za novu igru", SIRINA / 2, VISINA / 2 + 60);
+  }
+  // traka sa poenima, talasom i zivotom
+  const igrac = sa("Player")[0];
+  const el = (id) => document.getElementById(id);
+  el("poeni").textContent = svet.poeni;
+  el("talas").textContent = svet.talas;
+  el("zivot").style.width = Math.max(0, 100 * igrac.Health.hp / igrac.Health.max) + "%";
+  el("oznaka").hidden = !stanje.autopilot;
+  el("igra").className = stanje.tema;
+};
+
+// ---------- Ljuska: osluskivaci i petlja ----------
+const pokreni = () => {
+  let stanje = pocetnoStanje(1);
+  const platno = document.getElementById("platno");
+  const mis = (d) => {
+    const r = platno.getBoundingClientRect();
+    sirovo.misX = (d.clientX - r.left) * SIRINA / r.width;
+    sirovo.misY = (d.clientY - r.top) * VISINA / r.height;
+  };
+  window.addEventListener("keydown", (d) => {
+    sirovo.tasteri[d.code] = true;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(d.code)) d.preventDefault();
+    if (d.code === "KeyP" && !d.repeat) stanje = prebaciAutopilot(stanje);
+    if (d.code === "KeyT" && !d.repeat) stanje = sledecaTema(stanje);
+    if (d.code === "Enter" && stanje.svet.status === "kraj") stanje = novaIgra(stanje);
+  });
+  window.addEventListener("keyup", (d) => { sirovo.tasteri[d.code] = false; });
+  platno.addEventListener("mousemove", mis);
+  platno.addEventListener("mousedown", (d) => { mis(d); sirovo.misDole = true; });
+  window.addEventListener("mouseup", () => { sirovo.misDole = false; });
+  window.addEventListener("blur", () => { sirovo.tasteri = {}; sirovo.misDole = false; });
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    stanje = prebaciAutopilot(stanje);
+    document.getElementById("poruka").textContent = "Igra se tastaturom i mišem — na telefonu gledaš autopilota";
+    document.getElementById("poruka").hidden = false;
+  }
+  const petlja = () => {
+    stanje = okvir(stanje, sirovo);
+    renderSystem(stanje);
+    requestAnimationFrame(petlja);
+  };
+  petlja();
+};
 
 if (!window.TESTIRANJE) pokreni();
 </script>

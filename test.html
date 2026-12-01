@@ -6,7 +6,7 @@ const test = (ime, f) => testovi.push([ime, f]);
 const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
 const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
 const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
-const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem, juri, kruzi, beziKadJeRanjen, TIPOVI, noviProtivnik, brainSystem, waveSystem, komandeAutopilota, korak";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem, juri, kruzi, beziKadJeRanjen, TIPOVI, noviProtivnik, brainSystem, waveSystem, komandeAutopilota, korak, pocetnoStanje, okvir, prebaciAutopilot, sledecaTema, novaIgra, TEME";   // spisak imena koja testovi koriste, dopunjava se po zadacima
 fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
@@ -94,5 +94,20 @@ const definisiTestove = (A) => {
     jednako(JSON.stringify(pocetak), kopija); jednako(kraj.frejm, 300);
     tacno(kraj.entiteti.every(e => Number.isFinite(e.Position.x) && Number.isFinite(e.Position.y)), "NaN u poziciji");
   });
+  const mirno = {tasteri: {}, misX: 400, misY: 300, misDole: false};
+  const nFrejmova = (st, n, sir = mirno) => Array.from({length: n}).reduce((s) => A.okvir(s, sir), st);
+  test("okvir: napreduje i pamti istoriju", () => { const s = nFrejmova(A.pocetnoStanje(), 3); jednako(s.svet.frejm, 3); jednako(s.istorija.length, 3); tacno(!s.premotava); });
+  test("okvir: R vraca tacno prethodni svet", () => { const s2 = nFrejmova(A.pocetnoStanje(), 2); const s3 = A.okvir(s2, mirno); const nazad = A.okvir(s3, {...mirno, tasteri: {KeyR: true}}); tacno(nazad.svet === s2.svet, "nije isti objekat"); jednako(nazad.istorija.length, 2); tacno(nazad.premotava); });
+  test("okvir: R sa praznom istorijom ne radi nista stetno", () => { const s = A.okvir(A.pocetnoStanje(), {...mirno, tasteri: {KeyR: true}}); jednako(s.svet.frejm, 1); });
+  test("okvir: istorija ima gornju granicu", () => jednako(nFrejmova(A.pocetnoStanje(), 650).istorija.length, 600));
+  test("okvir: posle kraja igra stoji, R je vraca", () => {
+    const s0 = nFrejmova(A.pocetnoStanje(), 5); const kraj = {...s0, svet: {...s0.svet, status: "kraj"}};
+    tacno(A.okvir(kraj, mirno).svet === kraj.svet);
+    jednako(A.okvir(kraj, {...mirno, tasteri: {KeyR: true}}).svet.status, "igra");
+  });
+  test("okvir: autopilot igra sam 600 frejmova i osvaja poene", () => { const s = nFrejmova({...A.pocetnoStanje(2), autopilot: true}, 600); tacno(s.svet.poeni > 0, "autopilot nema poene"); });
+  test("prekidaci", () => { const s = A.pocetnoStanje(); jednako(A.prebaciAutopilot(s).autopilot, true); jednako(A.sledecaTema(s).tema, "retro"); jednako(A.sledecaTema(A.sledecaTema(s)).tema, "neon"); });
+  test("novaIgra cuva temu i autopilot", () => { const pre = {...nFrejmova(A.pocetnoStanje(), 10), tema: "retro", autopilot: true}; const s = A.novaIgra(pre); jednako([s.svet.frejm, s.istorija.length, s.tema, s.autopilot, s.svet.seme], [0, 0, "retro", true, pre.svet.seme + 1]); });
+  test("teme imaju ista polja", () => jednako(Object.keys(A.TEME.neon).sort(), Object.keys(A.TEME.retro).sort()));
 };
 </script>
