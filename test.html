@@ -99,7 +99,7 @@ const definisiTestove = (A) => {
   test("okvir: napreduje i pamti istoriju", () => { const s = nFrejmova(A.pocetnoStanje(), 3); jednako(s.svet.frejm, 3); jednako(s.istorija.length, 3); tacno(!s.premotava); });
   test("okvir: R vraca tacno prethodni svet", () => { const s2 = nFrejmova(A.pocetnoStanje(), 2); const s3 = A.okvir(s2, mirno); const nazad = A.okvir(s3, {...mirno, tasteri: {KeyR: true}}); tacno(nazad.svet === s2.svet, "nije isti objekat"); jednako(nazad.istorija.length, 2); tacno(nazad.premotava); });
   test("okvir: R sa praznom istorijom ne radi nista stetno", () => { const s = A.okvir(A.pocetnoStanje(), {...mirno, tasteri: {KeyR: true}}); jednako(s.svet.frejm, 1); });
-  test("okvir: istorija ima gornju granicu", () => jednako(nFrejmova(A.pocetnoStanje(), 650).istorija.length, 600));
+  test("okvir: istorija ima gornju granicu", () => { const s0 = A.pocetnoStanje(); const besmrtan = {...s0, svet: A.naEntitetima(e => e.Player ? {...e, Health: A.Health(1e6)} : e)(s0.svet)}; jednako(nFrejmova(besmrtan, 650).istorija.length, 600); });
   test("okvir: posle kraja igra stoji, R je vraca", () => {
     const s0 = nFrejmova(A.pocetnoStanje(), 5); const kraj = {...s0, svet: {...s0.svet, status: "kraj"}};
     tacno(A.okvir(kraj, mirno).svet === kraj.svet);
