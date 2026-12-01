@@ -4,7 +4,7 @@ Arena je ispitni projekat iz predmeta Funkcionalno programiranje (Univerzitet Si
 
 ![Demo](snimci/demo.gif)
 
-Igranje: preuzmi `Arena.html` i otvori ga u pregledaču. (Demo preko GitHub Pages, sa grane `gh-pages`, biće uključen kada repo postane javan.)
+Igraj u pregledaču: https://bok1c4.github.io/fp-arena/ (ili preuzmi `Arena.html` i otvori ga lokalno).
 
 | Neon | Retro |
 | --- | --- |
