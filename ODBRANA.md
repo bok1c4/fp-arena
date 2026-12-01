@@ -250,7 +250,7 @@ const sledeciJezik = (stanje) => {
 };
 ```
 
-Pažnja: test „jezik: prekidac i nova igra” pada (dva pritiska na L više ne vraćaju `sr` nego daju `de`; `novaIgra` posle jednog pritiska i dalje daje `en`). Test „jezici imaju ista polja” pada ako u `de` fali ijedan ključ, a to je njegova svrha (jezik bez ključa bi ostavio prazno mesto na stranici). Test „jezik nije deo sveta” prolazi.
+Pažnja: test „jezik: prekidac i nova igra” pada (dva pritiska na L više ne vraćaju `sr` nego daju `de`; `novaIgra` posle jednog pritiska i dalje daje `en`). Test „jezici imaju ista polja” poredi svaki jezik sa srpskim, pa pada samo ako `de` nema neki ključ (ili ima višak); sa potpunim `de` prolazi. To mu je svrha: jezik bez ključa bi ostavio prazno mesto na stranici. Test „jezik nije deo sveta” prolazi.
 
 ---
 

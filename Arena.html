@@ -472,7 +472,7 @@ const renderSystem = (stanje) => {
 // ---------- Ljuska: osluskivaci i petlja ----------
 const pokreni = () => {
   let stanje = pocetnoStanje(Math.abs(Math.floor(Number(location.hash.slice(1)))) % 1000000 || 1 + Date.now() % 9999);   // seme iz adrese (Arena.html#4821, ceo broj 1-999999) ili sa sata; jedino mesto gde se cita sat
-  stanje = {...stanje, jezik: /^(sr|hr|bs)/.test(navigator.language) ? "sr" : "en"};   // jezik pregledaca, cita se jednom
+  stanje = {...stanje, jezik: /^(sr|hr|bs)(-|$)/.test(navigator.language) ? "sr" : "en"};   // jezik pregledaca, cita se jednom
   const platno = document.getElementById("platno");
   const mis = (d) => {
     if (d.buttons === 0) sirovo.misDole = false;   // dugme pušteno van prozora

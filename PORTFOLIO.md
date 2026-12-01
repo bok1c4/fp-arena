@@ -14,7 +14,7 @@ Arena is one HTML file with no libraries. The engine follows the entity-componen
 - Seeded randomness: the seed is shown in the HUD and `#<seed>` in the address replays that game.
 - Three enemy behaviours built from strategy functions, one of them a higher-order wrapper (`beziKadJeRanjen`).
 - Game speed from 0.5× to 8× with a fixed-step loop, independent of the display refresh rate.
-- The interface is available in Serbian and English (key L or a click on the tag in the HUD); the texts are plain data objects, like the themes, so adding a language means adding one object.
+- The interface is available in Serbian and English (key L or a click on the tag in the HUD); the texts are plain data objects, like the themes, so adding a language means adding one object and extending the switch function.
 - 73 browser tests cover the pure logic, including determinism and rewind-then-replay.
 
 ## Tech and numbers (measured on 2026-12-01 at the commit that added the language switch)
