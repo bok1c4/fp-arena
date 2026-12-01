@@ -310,7 +310,9 @@ const komandeAutopilota = (svet) => {
   const zbir = bliske.reduce((s, e) => ({x: s.x + (igrac.Position.x - e.Position.x) / od(e), y: s.y + (igrac.Position.y - e.Position.y) / od(e)}),
     {x: (centar.x - igrac.Position.x) * 0.00002, y: (centar.y - igrac.Position.y) * 0.00002});
   const znak = (v) => (Math.abs(v) > 0.0005 ? Math.sign(v) : 0);
-  const cilj = meta ? meta.Position : centar;
+  // nisani ispred mete: brzina mete puta vreme leta metka (9 px/frejm, kao u inputSystem)
+  const trajanjeLeta = meta ? Math.sqrt(od(meta)) / 9 : 0;
+  const cilj = meta ? {x: meta.Position.x + meta.Velocity.dx * trajanjeLeta, y: meta.Position.y + meta.Velocity.dy * trajanjeLeta} : centar;
   return {dx: znak(zbir.x), dy: znak(zbir.y), puca: !!meta, ciljX: cilj.x, ciljY: cilj.y};
 };
 
@@ -348,6 +350,7 @@ const renderSystem = (stanje) => {
   const sa = (oznaka) => svet.entiteti.filter((e) => e[oznaka]);
   const boja = (b) => { ctx.fillStyle = b; ctx.shadowColor = b; ctx.shadowBlur = tema.sjaj; };
   const crta = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  // pozadina i mreza
   ctx.fillStyle = tema.pozadina;
   ctx.fillRect(0, 0, SIRINA, VISINA);
   ctx.strokeStyle = tema.mreza;
@@ -375,6 +378,7 @@ const renderSystem = (stanje) => {
     }
     tema.oblik(ctx, x, y, 3);
   });
+  // protivnici sa trakom zivota
   sa("Enemy").forEach((e) => {
     const {x, y} = e.Position;
     boja(tema[e.Enemy.tip]);
@@ -385,6 +389,7 @@ const renderSystem = (stanje) => {
     ctx.fillStyle = tema[e.Enemy.tip];
     ctx.fillRect(x - 12, y - e.Collider.r - 9, 24 * e.Health.hp / e.Health.max, 3);
   });
+  // igrac: nisan, telo, cev
   sa("Player").forEach((e) => {
     const {x, y} = e.Position;
     const u = smer(x, y, svet.komande.ciljX, svet.komande.ciljY);
@@ -417,6 +422,7 @@ const renderSystem = (stanje) => {
     ctx.font = "28px sans-serif";
     ctx.fillText("Kraj — Enter za novu igru", SIRINA / 2, VISINA / 2 + 60);
   }
+  // upisi podatke u traku iznad platna
   const igrac = sa("Player")[0];
   const el = (id) => document.getElementById(id);
   el("poeni").textContent = svet.poeni;

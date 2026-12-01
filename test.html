@@ -88,6 +88,7 @@ const definisiTestove = (A) => {
   test("autopilot: bez protivnika, bez NaN, ne puca", () => jednako(A.komandeAutopilota(A.pocetniSvet()), {dx: 0, dy: 0, puca: false, ciljX: 400, ciljY: 300}));
   test("autopilot: protivnik tacno na igracu, bez NaN", () => { const k = A.komandeAutopilota(sa(protivnik(2, 400, 300))); tacno([k.dx, k.dy].every(Number.isFinite)); });
   test("autopilot: iz ugla se vraca ka centru", () => { const s0 = A.pocetniSvet(); const k = A.komandeAutopilota({...s0, entiteti: [{...s0.entiteti[0], Position: A.Position(20, 20)}]}); jednako([k.dx, k.dy], [1, 1]); });
+  test("autopilot: nisani ispred pokretne mete", () => { const p = {...protivnik(2, 400, 120), Velocity: A.Velocity(2, 0)}; const k = A.komandeAutopilota(sa(p)); pribliz(k.ciljX, 440); pribliz(k.ciljY, 120); });
   test("korak: 300 frejmova bez NaN i bez izmene ulaza", () => {
     const pocetak = A.pocetniSvet(3); const kopija = JSON.stringify(pocetak);
     const kraj = Array.from({length: 300}).reduce((s) => A.korak({...s, komande: {dx: 1, dy: 0, puca: true, ciljX: 0, ciljY: 0}}), pocetak);
@@ -106,6 +107,7 @@ const definisiTestove = (A) => {
     jednako(A.okvir(kraj, {...mirno, tasteri: {KeyR: true}}).svet.status, "igra");
   });
   test("okvir: autopilot igra sam 600 frejmova i osvaja poene", () => { const s = nFrejmova({...A.pocetnoStanje(2), autopilot: true}, 600); tacno(s.svet.poeni > 0, "autopilot nema poene"); });
+  test("okvir: autopilot zavrsava prvi talas", () => tacno(nFrejmova({...A.pocetnoStanje(1), autopilot: true}, 1200).svet.talas >= 2, "autopilot je ostao na prvom talasu"));
   test("prekidaci", () => { const s = A.pocetnoStanje(); jednako(A.prebaciAutopilot(s).autopilot, true); jednako(A.sledecaTema(s).tema, "retro"); jednako(A.sledecaTema(A.sledecaTema(s)).tema, "neon"); });
   test("novaIgra cuva temu i autopilot", () => { const pre = {...nFrejmova(A.pocetnoStanje(), 10), tema: "retro", autopilot: true}; const s = A.novaIgra(pre); jednako([s.svet.frejm, s.istorija.length, s.tema, s.autopilot, s.svet.seme], [0, 0, "retro", true, pre.svet.seme + 1]); });
   test("teme imaju ista polja", () => jednako(Object.keys(A.TEME.neon).sort(), Object.keys(A.TEME.retro).sort()));
