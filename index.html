@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena</title>
+<style>
+  body{margin:0;padding:24px;background:#16171b;font-family:system-ui,"Segoe UI",sans-serif}
+  #igra{position:relative;width:800px;max-width:100%;margin:0 auto;border-radius:12px;overflow:hidden}
+  #hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 14px;font-size:14px}
+  #hud b{font-size:18px}
+  .sp{flex:1}
+  .traka{width:110px;height:10px;border-radius:5px;overflow:hidden}
+  #zivot{display:block;height:100%;width:100%}
+  #oznaka{padding:3px 10px;font-size:11px}
+  #platno{display:block;width:100%;height:auto}
+  .tasteri{padding:8px 14px;font-size:12px}
+  #poruka{margin:0;padding:0 14px 8px;font-size:12px}
+  .nazad{display:block;text-align:center;margin-top:12px;color:#9a9ca5;font-size:13px}
+  .neon{background:#0b0d1a;border:1px solid #23284a;box-shadow:0 0 40px #3b5bff22}
+  .neon #hud{background:#0f1226;color:#cfd6ff;border-bottom:1px solid #23284a;letter-spacing:.04em}
+  .neon #hud b{color:#fff;text-shadow:0 0 12px #5b8cff}
+  .neon .traka{background:#1b2040} .neon #zivot{background:linear-gradient(90deg,#33e1ff,#5b8cff);box-shadow:0 0 10px #33e1ff}
+  .neon #oznaka{border-radius:99px;border:1px solid #ff4fd8;color:#ff9be9;box-shadow:0 0 10px #ff4fd855}
+  .neon .tasteri,.neon #poruka{background:#0f1226;color:#7c86b8;border-top:1px solid #23284a}
+  #igra.retro{background:#0a120a;border:2px solid #2c5a2c;border-radius:4px}
+  .retro #hud,.retro .tasteri,.retro #poruka{font-family:Consolas,"Courier New",monospace;background:#0d180d;color:#6dff6d;text-transform:uppercase}
+  .retro #hud{border-bottom:2px solid #2c5a2c} .retro #hud b{color:#c8ffc8}
+  .retro .traka{background:#143014;border-radius:0} .retro #zivot{background:#6dff6d}
+  .retro #oznaka{border:2px solid #ffd84f;color:#ffd84f;padding:2px 8px}
+  .retro .tasteri{border-top:2px solid #2c5a2c;color:#3fa63f}
+  .retro::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 4px)}
+</style>
+</head>
+<body>
+<div id="igra" class="neon">
+  <div id="hud">
+    <span>Poeni <b id="poeni">0</b></span>
+    <span>Talas <b id="talas">0</b></span>
+    <span>Život</span>
+    <div class="traka"><i id="zivot"></i></div>
+    <span>Seme <b id="seme">1</b></span>
+    <span>Brzina <b id="brzina">1×</b></span>
+    <span class="sp"></span>
+    <span id="oznaka" hidden>AUTOPILOT</span>
+  </div>
+  <canvas id="platno" width="800" height="600"></canvas>
+  <div class="tasteri">WASD kretanje · miš nišan i pucanje · R premotaj · P autopilot · T tema · + − brzina · N nova igra</div>
+  <p id="poruka" hidden></p>
+</div>
+<a class="nazad" href="/">← Projekti</a>
+
+<script>
+// ---------- Konstante i komponente ----------
+const SIRINA = 800;
+const VISINA = 600;
+const BRZINA_METKA = 9;   // px po frejmu
+const RAFAL = 10;   // cestica po pogotku
+
+const Position = (x, y) => ({x, y});
+const Velocity = (dx, dy) => ({dx, dy});
+const Collider = (r) => ({r});
+const Health = (hp, max = hp) => ({hp, max});
+const Weapon = (pauza, spremno = 0) => ({pauza, spremno});
+const Lifetime = (preostalo, ukupno = preostalo) => ({preostalo, ukupno});
+const Brain = (strategija) => ({strategija});
+const Player = () => ({});
+const Enemy = (tip) => ({tip});
+const Bullet = (vlasnik) => ({vlasnik});   // "igrac" ili "protivnik"
+const Particle = () => ({});
+
+// ---------- Jezgro engine-a ----------
+const createEntity = (id, komponente) => ({id, ...komponente});
+
+// Slaze funkcije sleva nadesno
+const pipe = (...funkcije) => (x) => funkcije.reduce((rezultat, f) => f(rezultat), x);
+
+// Pravi sistem od funkcije koja obradi jedan entitet: f(entitet, svet) -> entitet
+const naEntitetima = (f) => (svet) => ({...svet, entiteti: svet.entiteti.map((e) => f(e, svet))});
+
+// Generator pseudo-slucajnih brojeva: seme -> [broj u [0, 1), novo seme]
+const sledeci = (seme) => {
+  const novoSeme = (seme * 1664525 + 1013904223) % 4294967296;
+  return [novoSeme / 4294967296, novoSeme];
+};
+
+// Jedinicni vektor od prve tacke ka drugoj; nula-vektor kad su tacke iste
+const smer = (odX, odY, doX, doY) => {
+  const dx = doX - odX;
+  const dy = doY - odY;
+  const duzina = Math.hypot(dx, dy);
+  return duzina === 0 ? {x: 0, y: 0} : {x: dx / duzina, y: dy / duzina};
+};
+
+// Kvadrat rastojanja dve pozicije (bez korena)
+const rastojanje2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+// ---------- Pocetni svet ----------
+const pocetniSvet = (seme = 1) => ({
+  entiteti: [createEntity(1, {
+    Position: Position(400, 300), Velocity: Velocity(0, 0), Collider: Collider(14),
+    Health: Health(5), Weapon: Weapon(10), Player: Player(),
+  })],
+  frejm: 0, poeni: 0, talas: 0, seme, status: "igra",
+  komande: {dx: 0, dy: 0, puca: false, ciljX: 400, ciljY: 300},
+  sledeciId: 2,
+});
+
+// ---------- Ulaz ----------
+// Sirovo stanje ulaza; jedino mesto koje osluskivaci menjaju
+const sirovo = {tasteri: {}, misX: 400, misY: 300, misDole: false};
+
+// Sirovo stanje -> komande igraca (1, -1 ili 0 po osi)
+const komandeSaTastature = (sirovo) => {
+  const dole = (...kodovi) => kodovi.some((kod) => sirovo.tasteri[kod]);
+  return {
+    dx: (dole("KeyD", "ArrowRight") ? 1 : 0) - (dole("KeyA", "ArrowLeft") ? 1 : 0),
+    dy: (dole("KeyS", "ArrowDown") ? 1 : 0) - (dole("KeyW", "ArrowUp") ? 1 : 0),
+    puca: sirovo.misDole || !!sirovo.tasteri.Space,
+    ciljX: sirovo.misX,
+    ciljY: sirovo.misY,
+  };
+};
+
+// Metak koji izlazi iz strelca u datom smeru (isti oblik za igraca i protivnike)
+const napraviMetak = (id, strelac, pravac, vlasnik, brzina, trajanje) => {
+  const odmak = strelac.Collider.r + 4;
+  return createEntity(id, {
+    Position: Position(strelac.Position.x + pravac.x * odmak, strelac.Position.y + pravac.y * odmak),
+    Velocity: Velocity(pravac.x * brzina, pravac.y * brzina),
+    Collider: Collider(4), Lifetime: Lifetime(trajanje), Bullet: Bullet(vlasnik),
+  });
+};
+
+// Komande -> brzina igraca, a po potrebi i novi metak
+const inputSystem = (svet) => {
+  const {dx, dy, puca, ciljX, ciljY} = svet.komande;
+  const pravac = smer(0, 0, dx, dy);
+  const saBrzinom = naEntitetima((e) => e.Player ? {...e, Velocity: Velocity(pravac.x * 4, pravac.y * 4)} : e)(svet);
+  const igrac = saBrzinom.entiteti.find((e) => e.Player);
+  if (!igrac || !puca || svet.frejm < igrac.Weapon.spremno) return saBrzinom;
+  const cilj = smer(igrac.Position.x, igrac.Position.y, ciljX, ciljY);
+  if (cilj.x === 0 && cilj.y === 0) return saBrzinom;
+  const metak = napraviMetak(svet.sledeciId, igrac, cilj, "igrac", BRZINA_METKA, 70);
+  const prepunjen = naEntitetima((e) => e.Player ? {...e, Weapon: Weapon(e.Weapon.pauza, svet.frejm + e.Weapon.pauza)} : e)(saBrzinom);
+  return {...prepunjen, entiteti: [...prepunjen.entiteti, metak], sledeciId: svet.sledeciId + 1};
+};
+
+// ---------- Kretanje ----------
+// Drzi vrednost izmedju r i najvise - r
+const ogranici = (v, r, najvise) => Math.min(Math.max(v, r), najvise - r);
+
+// Sabira brzinu; igrac i protivnici ostaju u areni, metci smeju van
+const movementSystem = naEntitetima((e) => {
+  if (!e.Position || !e.Velocity) return e;
+  const x = e.Position.x + e.Velocity.dx;
+  const y = e.Position.y + e.Velocity.dy;
+  if (e.Player || e.Enemy) return {...e, Position: Position(ogranici(x, e.Collider.r, SIRINA), ogranici(y, e.Collider.r, VISINA))};
+  return {...e, Position: Position(x, y)};
+});
+
+// ---------- Sudari ----------
+// Dva kruga se dodiruju kad je rastojanje centara manje od zbira poluprecnika
+const sudaraju = (a, b) => rastojanje2(a.Position, b.Position) < (a.Collider.r + b.Collider.r) ** 2;
+
+// Jedna cestica iz rafala: ugao zavisi od rednog broja i, brzina od slucajnog broja
+const napraviCesticu = (id, poz, i, broj) => {
+  const ugao = 2 * Math.PI * i / RAFAL;
+  const brzina = 1 + 2 * broj;
+  return createEntity(id, {
+    Position: Position(poz.x, poz.y), Velocity: Velocity(Math.cos(ugao) * brzina, Math.sin(ugao) * brzina),
+    Lifetime: Lifetime(25), Particle: Particle(),
+  });
+};
+
+// Racuna pogotke, steti pogodjene, trosi metke i dodaje cestice
+const collisionSystem = (svet) => {
+  const igraci = svet.entiteti.filter((e) => e.Player);
+  const protivnici = svet.entiteti.filter((e) => e.Enemy);
+  const metkiIgraca = svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "igrac");
+  const metkiProtivnika = svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "protivnik");
+  // Pogodak: {cilj: id pogodjenog, metak: id metka ili null, steta}
+  const pogoci = [
+    ...metkiIgraca.flatMap((m) => protivnici.filter((p) => sudaraju(m, p)).map((p) => ({cilj: p.id, metak: m.id, steta: 1}))),
+    ...metkiProtivnika.flatMap((m) => igraci.filter((i) => sudaraju(m, i)).map((i) => ({cilj: i.id, metak: m.id, steta: 1}))),
+    ...protivnici.flatMap((p) => igraci.filter((i) => sudaraju(p, i)).flatMap((i) => [
+      {cilj: i.id, metak: null, steta: 1},
+      {cilj: p.id, metak: null, steta: p.Health.hp},   // protivnik se razbija o igraca
+    ])),
+  ];
+  if (pogoci.length === 0) return svet;
+  const steta = pogoci.reduce((zbir, p) => ({...zbir, [p.cilj]: (zbir[p.cilj] || 0) + p.steta}), {});
+  const potroseni = pogoci.map((p) => p.metak);
+  const azurirani = svet.entiteti.map((e) => {
+    if (e.id in steta) return {...e, Health: Health(Math.max(0, e.Health.hp - steta[e.id]), e.Health.max)};
+    if (potroseni.includes(e.id)) return {...e, Lifetime: Lifetime(0, e.Lifetime.ukupno)};
+    return e;
+  });
+  // Mesta za rafal cestica po pogodjenom entitetu
+  const mesta = svet.entiteti.filter((e) => e.id in steta).flatMap((e) => Array.from({length: RAFAL}, (_, i) => ({poz: e.Position, i})));
+  const rafal = mesta.reduce((s, m) => {
+    const [broj, seme] = sledeci(s.seme);
+    return {seme, cestice: [...s.cestice, napraviCesticu(svet.sledeciId + s.cestice.length, m.poz, m.i, broj)]};
+  }, {seme: svet.seme, cestice: []});
+  return {...svet, entiteti: [...azurirani, ...rafal.cestice], seme: rafal.seme, sledeciId: svet.sledeciId + rafal.cestice.length};
+};
+
+// ---------- Ciscenje ----------
+const POENI = {juri: 10, kruzi: 20, plasljiv: 15};
+
+// Smanjuje trajanje, uklanja istekle i mrtve (igrac ostaje), racuna poene i kraj igre
+const cleanupSystem = (svet) => {
+  const umanjeni = naEntitetima((e) => e.Lifetime ? {...e, Lifetime: Lifetime(e.Lifetime.preostalo - 1, e.Lifetime.ukupno)} : e)(svet).entiteti;
+  const treba = (e) => !e.Player && ((e.Lifetime && e.Lifetime.preostalo <= 0) || (e.Health && e.Health.hp <= 0));
+  const uklonjeni = umanjeni.filter(treba);
+  const zivi = umanjeni.filter((e) => !treba(e));
+  const zarada = uklonjeni.filter((e) => e.Enemy).reduce((zbir, e) => zbir + POENI[e.Enemy.tip], 0);
+  const igrac = zivi.find((e) => e.Player);
+  const kraj = igrac && igrac.Health.hp <= 0;
+  return {...svet, entiteti: zivi, poeni: svet.poeni + zarada, status: kraj ? "kraj" : svet.status};
+};
+
+// ---------- Protivnici ----------
+// Strategija: (protivnik, svet) -> {dx, dy, puca}; dx i dy su gotova brzina u px/frejm
+const juri = (e, svet) => {
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+  return {dx: u.x * 1.6, dy: u.y * 1.6, puca: false};
+};
+
+// Kruzi oko igraca na rastojanju od oko 220 px i puca
+const kruzi = (e, svet) => {
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+  const d = Math.hypot(igrac.Position.x - e.Position.x, igrac.Position.y - e.Position.y);
+  const k = (d - 220) / 100;
+  // tangenta (-u.y, u.x) + ka igracu ili od njega, srazmerno odstupanju od 220 px
+  const v = smer(0, 0, -u.y + u.x * k, u.x + u.y * k);
+  return {dx: v.x * 2, dy: v.y * 2, puca: true};
+};
+
+// Obmotava strategiju: ranjen protivnik (hp / max ispod praga) bezi od igraca
+const beziKadJeRanjen = (strategija, prag = 0.4) => (e, svet) => {
+  if (e.Health.hp / e.Health.max >= prag) return strategija(e, svet);
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(igrac.Position.x, igrac.Position.y, e.Position.x, e.Position.y);
+  return {dx: u.x * 1.8, dy: u.y * 1.8, puca: false};
+};
+
+const TIPOVI = {
+  juri: {r: 14, hp: 2, mozak: juri},
+  kruzi: {r: 11, hp: 1, mozak: kruzi, pauza: 90},
+  plasljiv: {r: 12, hp: 3, mozak: beziKadJeRanjen(juri)},
+};
+
+const noviProtivnik = (id, tip, x, y, frejm = 0) => {
+  const t = TIPOVI[tip];
+  return createEntity(id, {
+    Position: Position(x, y), Velocity: Velocity(0, 0), Collider: Collider(t.r),
+    Health: Health(t.hp), Enemy: Enemy(tip), Brain: Brain(t.mozak),
+    ...(t.pauza ? {Weapon: Weapon(t.pauza, frejm + t.pauza)} : {}),
+  });
+};
+
+// Svaki entitet sa Brain dobija brzinu iz strategije; strelci po potrebi ispaljuju metak
+const brainSystem = (svet) => {
+  const igrac = svet.entiteti.find((e) => e.Player);
+  if (!igrac) return svet;
+  const kaIgracu = (e) => smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+  // uslovi idu redom i staju na prvom koji ne važi
+  const mozeDaPuca = (e) =>
+    e.Brain &&
+    e.Weapon &&
+    svet.frejm >= e.Weapon.spremno &&
+    e.Brain.strategija(e, svet).puca &&
+    (kaIgracu(e).x !== 0 || kaIgracu(e).y !== 0);
+  const strelci = svet.entiteti.filter(mozeDaPuca);   // ko puca u ovom frejmu
+  const metci = strelci.map((e, i) => napraviMetak(svet.sledeciId + i, e, kaIgracu(e), "protivnik", 4, 150));
+  const entiteti = svet.entiteti.map((e) => {
+    if (!e.Brain) return e;
+    const odluka = e.Brain.strategija(e, svet);
+    const novi = {...e, Velocity: Velocity(odluka.dx, odluka.dy)};
+    return strelci.includes(e) ? {...novi, Weapon: Weapon(e.Weapon.pauza, svet.frejm + e.Weapon.pauza)} : novi;
+  });
+  return {...svet, entiteti: [...entiteti, ...metci], sledeciId: svet.sledeciId + metci.length};
+};
+
+// Kad nema protivnika, stvara novi talas na ivici arene (tri slucajna broja po protivniku: tip, ivica, polozaj)
+const waveSystem = (svet) => {
+  if (svet.status !== "igra" || svet.entiteti.some((e) => e.Enemy)) return svet;
+  const talas = svet.talas + 1;
+  const rezultat = Array.from({length: 2 + talas}).reduce((s, _, i) => {
+    const [a, seme1] = sledeci(s.seme);
+    const [b, seme2] = sledeci(seme1);
+    const [c, seme3] = sledeci(seme2);
+    const tip = a < 0.5 ? "juri" : a < 0.8 ? "kruzi" : "plasljiv";
+    const ivica = Math.floor(b * 4);   // 0 gore, 1 desno, 2 dole, 3 levo
+    const x = [c * SIRINA, SIRINA, c * SIRINA, 0][ivica];
+    const y = [0, c * VISINA, VISINA, c * VISINA][ivica];
+    return {seme: seme3, novi: [...s.novi, noviProtivnik(svet.sledeciId + i, tip, x, y, svet.frejm)]};
+  }, {seme: svet.seme, novi: []});
+  return {...svet, entiteti: [...svet.entiteti, ...rezultat.novi], talas, seme: rezultat.seme, sledeciId: svet.sledeciId + rezultat.novi.length};
+};
+
+// Jedan korak igre: sistemi redom, pa sledeci frejm
+const korak = pipe(inputSystem, brainSystem, movementSystem, collisionSystem, cleanupSystem, waveSystem, (svet) => ({...svet, frejm: svet.frejm + 1}));
+
+// ---------- Autopilot ----------
+// Isti oblik komandi kao tastatura: nisani najblizeg protivnika, bezi od bliskih pretnji
+const komandeAutopilota = (svet) => {
+  const centar = {x: SIRINA / 2, y: VISINA / 2};
+  const igrac = svet.entiteti.find((e) => e.Player);
+  if (!igrac) return {dx: 0, dy: 0, puca: false, ciljX: centar.x, ciljY: centar.y};
+  const od = (e) => rastojanje2(e.Position, igrac.Position);
+  const protivnici = svet.entiteti.filter((e) => e.Enemy);
+  const meta = protivnici.reduce((a, b) => (a && od(a) <= od(b) ? a : b), null);
+  const pretnje = [...protivnici, ...svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "protivnik")];
+  const bliske = pretnje.filter((e) => od(e) > 0 && od(e) < 180 ** 2);
+  // Zbir odbijanja (jace sto je pretnja bliza) plus slabo privlacenje ka centru
+  const kaCentru = {x: (centar.x - igrac.Position.x) * 0.00002, y: (centar.y - igrac.Position.y) * 0.00002};
+  const odbijanje = (e) => ({x: (igrac.Position.x - e.Position.x) / od(e), y: (igrac.Position.y - e.Position.y) / od(e)});
+  const zbir = bliske.map(odbijanje).reduce((s, v) => ({x: s.x + v.x, y: s.y + v.y}), kaCentru);
+  const znak = (v) => (Math.abs(v) > 0.0005 ? Math.sign(v) : 0);   // ispod 0.0005 je nula (mrtva zona)
+  // nisani ispred mete: brzina mete puta vreme leta metka (BRZINA_METKA, kao u inputSystem)
+  const trajanjeLeta = meta ? Math.sqrt(od(meta)) / BRZINA_METKA : 0;
+  const cilj = meta ? {x: meta.Position.x + meta.Velocity.dx * trajanjeLeta, y: meta.Position.y + meta.Velocity.dy * trajanjeLeta} : centar;
+  return {dx: znak(zbir.x), dy: znak(zbir.y), puca: !!meta, ciljX: cilj.x, ciljY: cilj.y};
+};
+
+// ---------- Stanje ljuske ----------
+const ISTORIJA = 600;   // koliko frejmova unazad se moze premotati
+const TRAJANJE_KORAKA = 1000 / 60;   // igra radi tacno 60 koraka u sekundi
+const pocetnoStanje = (seme = 1) => ({svet: pocetniSvet(seme), istorija: [], autopilot: false, tema: "neon", premotava: false, brzina: 1, seme});
+// Jedan frejm: premotavanje (R), korak igre, ili mirovanje posle kraja
+const okvir = (stanje, sirovo) => {
+  if (sirovo.tasteri.KeyR && stanje.istorija.length > 0)
+    return {...stanje, svet: stanje.istorija[stanje.istorija.length - 1], istorija: stanje.istorija.slice(0, -1), premotava: true};
+  if (stanje.svet.status === "igra") {
+    const komande = stanje.autopilot ? komandeAutopilota(stanje.svet) : komandeSaTastature(sirovo);
+    return {...stanje, svet: korak({...stanje.svet, komande}), istorija: [...stanje.istorija, stanje.svet].slice(-ISTORIJA), premotava: false};
+  }
+  return {...stanje, premotava: false};
+};
+const prebaciAutopilot = (stanje) => ({...stanje, autopilot: !stanje.autopilot});
+const sledecaTema = (stanje) => ({...stanje, tema: stanje.tema === "neon" ? "retro" : "neon"});
+// Nova igra: sledece seme, tema, autopilot i brzina ostaju
+const novaIgra = (stanje) => ({...pocetnoStanje(stanje.seme + 1), tema: stanje.tema, autopilot: stanje.autopilot, brzina: stanje.brzina});
+// Brzina igre: puta faktor, izmedju 0.5 i 8
+const promeniBrzinu = (stanje, faktor) => ({...stanje, brzina: Math.min(8, Math.max(0.5, stanje.brzina * faktor))});
+// ---------- Teme ----------
+const krug = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+const kvadrat = (ctx, x, y, r) => ctx.fillRect(x - r, y - r, r * 2, r * 2);
+const TEME = {
+  neon: {pozadina: "#0b0d1a", mreza: "#1a2046", igrac: "#33e1ff", juri: "#ff4f6d", kruzi: "#ffb13b", plasljiv: "#b06bff",
+    metak: "#fff7a8", cestice: ["#ff4f6d", "#ffb13b", "#fff7a8"], sjaj: 18, trag: true, oblik: krug},
+  retro: {pozadina: "#0a120a", mreza: "#102410", igrac: "#c8ffc8", juri: "#6dff6d", kruzi: "#ffd84f", plasljiv: "#3fa63f",
+    metak: "#c8ffc8", cestice: ["#6dff6d", "#ffd84f"], sjaj: 0, trag: false, oblik: kvadrat},
+};
+// ---------- Crtanje (nečist sistem) ----------
+const renderSystem = (stanje) => {
+  const {svet} = stanje;
+  const tema = TEME[stanje.tema];
+  const ctx = document.getElementById("platno").getContext("2d");
+  const sa = (oznaka) => svet.entiteti.filter((e) => e[oznaka]);
+  const boja = (b) => { ctx.fillStyle = b; ctx.shadowColor = b; ctx.shadowBlur = tema.sjaj; };
+  const crta = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  // pozadina i mreza
+  ctx.fillStyle = tema.pozadina;
+  ctx.fillRect(0, 0, SIRINA, VISINA);
+  ctx.strokeStyle = tema.mreza;
+  ctx.lineWidth = 1;
+  Array.from({length: 33}, (_, i) => i * 25).forEach((p) => {
+    crta(p, 0, p, VISINA);
+    crta(0, p, SIRINA, p);
+  });
+  // cestice blede sa preostalim trajanjem
+  sa("Particle").forEach((e) => {
+    ctx.globalAlpha = e.Lifetime.preostalo / e.Lifetime.ukupno;
+    boja(tema.cestice[e.id % tema.cestice.length]);
+    tema.oblik(ctx, e.Position.x, e.Position.y, 2.5);
+  });
+  ctx.globalAlpha = 1;
+  // metci; neon ima i trag suprotno od brzine
+  sa("Bullet").forEach((e) => {
+    const b = e.Bullet.vlasnik === "igrac" ? tema.metak : tema.kruzi;
+    const {x, y} = e.Position;
+    boja(b);
+    if (tema.trag) {
+      ctx.strokeStyle = b;
+      ctx.lineWidth = 3;
+      crta(x, y, x - e.Velocity.dx * 3, y - e.Velocity.dy * 3);
+    }
+    tema.oblik(ctx, x, y, 3);
+  });
+  // protivnici sa trakom zivota
+  sa("Enemy").forEach((e) => {
+    const {x, y} = e.Position;
+    boja(tema[e.Enemy.tip]);
+    tema.oblik(ctx, x, y, e.Collider.r);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = tema.mreza;
+    ctx.fillRect(x - 12, y - e.Collider.r - 9, 24, 3);
+    ctx.fillStyle = tema[e.Enemy.tip];
+    ctx.fillRect(x - 12, y - e.Collider.r - 9, 24 * e.Health.hp / e.Health.max, 3);
+  });
+  // igrac: nisan, telo, cev
+  sa("Player").forEach((e) => {
+    const {x, y} = e.Position;
+    const u = smer(x, y, svet.komande.ciljX, svet.komande.ciljY);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = tema.igrac;
+    ctx.globalAlpha = 0.35;
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1;
+    crta(x, y, x + u.x * 240, y + u.y * 240);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    boja(tema.igrac);
+    tema.oblik(ctx, x, y, e.Collider.r);
+    ctx.lineWidth = 4;
+    crta(x, y, x + u.x * 22, y + u.y * 22);
+  });
+  ctx.shadowBlur = 0;
+  // preliv dok traje premotavanje, tekst na kraju igre
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (stanje.premotava) {
+    ctx.fillStyle = "#3b5bff33";
+    ctx.fillRect(0, 0, SIRINA, VISINA);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "96px sans-serif";
+    ctx.fillText("⏪", SIRINA / 2, VISINA / 2);
+  }
+  if (svet.status === "kraj") {
+    ctx.fillStyle = tema.igrac;
+    ctx.font = "28px sans-serif";
+    ctx.fillText("Kraj — Enter za novu igru", SIRINA / 2, VISINA / 2 + 60);
+  }
+  // upisi podatke u traku iznad platna
+  const igrac = sa("Player")[0];
+  const el = (id) => document.getElementById(id);
+  el("poeni").textContent = svet.poeni;
+  el("talas").textContent = svet.talas;
+  el("zivot").style.width = Math.max(0, 100 * igrac.Health.hp / igrac.Health.max) + "%";
+  el("seme").textContent = stanje.seme;
+  el("brzina").textContent = stanje.brzina + "×";
+  el("oznaka").hidden = !stanje.autopilot;
+  el("igra").className = stanje.tema;
+};
+
+// ---------- Ljuska: osluskivaci i petlja ----------
+const pokreni = () => {
+  let stanje = pocetnoStanje(1);
+  const platno = document.getElementById("platno");
+  const mis = (d) => {
+    const r = platno.getBoundingClientRect();
+    sirovo.misX = (d.clientX - r.left) * SIRINA / r.width;
+    sirovo.misY = (d.clientY - r.top) * VISINA / r.height;
+  };
+  window.addEventListener("keydown", (d) => {
+    sirovo.tasteri[d.code] = true;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(d.code)) d.preventDefault();
+    if (d.code === "KeyP" && !d.repeat) stanje = prebaciAutopilot(stanje);
+    if (d.code === "KeyT" && !d.repeat) stanje = sledecaTema(stanje);
+    if ((d.code === "Equal" || d.code === "NumpadAdd") && !d.repeat) stanje = promeniBrzinu(stanje, 2);
+    if ((d.code === "Minus" || d.code === "NumpadSubtract") && !d.repeat) stanje = promeniBrzinu(stanje, 0.5);
+    if (d.code === "KeyN" && !d.repeat) stanje = novaIgra(stanje);
+    if (d.code === "Enter" && stanje.svet.status === "kraj") stanje = novaIgra(stanje);
+  });
+  window.addEventListener("keyup", (d) => { sirovo.tasteri[d.code] = false; });
+  platno.addEventListener("mousemove", mis);
+  platno.addEventListener("mousedown", (d) => { mis(d); sirovo.misDole = true; });
+  window.addEventListener("mouseup", () => { sirovo.misDole = false; });
+  window.addEventListener("blur", () => { sirovo.tasteri = {}; sirovo.misDole = false; });
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    stanje = prebaciAutopilot(stanje);
+    document.getElementById("poruka").textContent = "Igra se tastaturom i mišem — na telefonu gledaš autopilota";
+    document.getElementById("poruka").hidden = false;
+  }
+  let proslo = 0;
+  const petlja = (sada) => {
+    if (sada - proslo > 250) proslo = sada;   // posle pauze (drugi tab) ne nadoknadjuj
+    while (sada - proslo >= TRAJANJE_KORAKA / stanje.brzina) {
+      stanje = okvir(stanje, sirovo);
+      proslo += TRAJANJE_KORAKA / stanje.brzina;
+    }
+    renderSystem(stanje);
+    requestAnimationFrame(petlja);
+  };
+  requestAnimationFrame(petlja);
+};
+if (!window.TESTIRANJE) pokreni();
+</script>
+</body>
+</html>
