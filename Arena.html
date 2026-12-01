@@ -7,7 +7,7 @@
 <style>
   body{margin:0;padding:24px;background:#16171b;font-family:system-ui,"Segoe UI",sans-serif}
   #igra{position:relative;width:800px;max-width:100%;margin:0 auto;border-radius:12px;overflow:hidden}
-  #hud{display:flex;align-items:center;gap:18px;padding:10px 14px;font-size:14px}
+  #hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 14px;font-size:14px}
   #hud b{font-size:18px}
   .sp{flex:1}
   .traka{width:110px;height:10px;border-radius:5px;overflow:hidden}
@@ -267,7 +267,13 @@ const brainSystem = (svet) => {
   const igrac = svet.entiteti.find((e) => e.Player);
   if (!igrac) return svet;
   const kaIgracu = (e) => smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
-  const mozeDaPuca = (e) => e.Brain && e.Weapon && svet.frejm >= e.Weapon.spremno && e.Brain.strategija(e, svet).puca && (kaIgracu(e).x !== 0 || kaIgracu(e).y !== 0);
+  // uslovi idu redom i staju na prvom koji ne važi
+  const mozeDaPuca = (e) =>
+    e.Brain &&
+    e.Weapon &&
+    svet.frejm >= e.Weapon.spremno &&
+    e.Brain.strategija(e, svet).puca &&
+    (kaIgracu(e).x !== 0 || kaIgracu(e).y !== 0);
   const strelci = svet.entiteti.filter(mozeDaPuca);   // ko puca u ovom frejmu
   const metci = strelci.map((e, i) => napraviMetak(svet.sledeciId + i, e, kaIgracu(e), "protivnik", 4, 150));
   const entiteti = svet.entiteti.map((e) => {
