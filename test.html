@@ -6,7 +6,7 @@ const test = (ime, f) => testovi.push([ime, f]);
 const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
 const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
 const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
-const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem";   // spisak imena koja testovi koriste, dopunjava se po zadacima
 fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
@@ -31,5 +31,21 @@ const definisiTestove = (A) => {
     const s = A.pocetniSvet(7); jednako(s.entiteti.length, 1); tacno(!!s.entiteti[0].Player);
     jednako(s.entiteti[0].Position, {x: 400, y: 300}); jednako(s.seme, 7); jednako(s.status, "igra");
   });
+  const saKomandama = (k) => ({...A.pocetniSvet(), komande: {dx: 0, dy: 0, puca: false, ciljX: 400, ciljY: 300, ...k}});
+  const igrac = (s) => s.entiteti.find(e => e.Player);
+  test("tastatura: W i D", () => { const k = A.komandeSaTastature({tasteri: {KeyW: true, KeyD: true}, misX: 10, misY: 20, misDole: true}); jednako(k, {dx: 1, dy: -1, puca: true, ciljX: 10, ciljY: 20}); });
+  test("tastatura: suprotni tasteri se ponistavaju", () => jednako(A.komandeSaTastature({tasteri: {KeyA: true, KeyD: true}, misX: 0, misY: 0, misDole: false}).dx, 0));
+  test("ulaz: dijagonala nije brza", () => { const v = igrac(A.inputSystem(saKomandama({dx: 1, dy: 1}))).Velocity; pribliz(Math.hypot(v.dx, v.dy), 4); });
+  test("ulaz: mirovanje", () => jednako(igrac(A.inputSystem(saKomandama({}))).Velocity, {dx: 0, dy: 0}));
+  test("ulaz: pucanje stvara metak ka cilju", () => {
+    const s = A.inputSystem(saKomandama({puca: true, ciljX: 500, ciljY: 300})); const m = s.entiteti.find(e => e.Bullet);
+    jednako(m.Velocity, {dx: 9, dy: 0}); jednako(m.Position, {x: 418, y: 300}); jednako(m.Bullet.vlasnik, "igrac");
+    jednako(igrac(s).Weapon.spremno, 10); jednako(s.sledeciId, 3); jednako(m.id, 2);
+  });
+  test("ulaz: pauza oruzja", () => { const s1 = A.inputSystem(saKomandama({puca: true, ciljX: 500})); const s2 = A.inputSystem(s1); jednako(s2.entiteti.filter(e => e.Bullet).length, 1); });
+  test("ulaz: kursor na igracu ne stvara metak", () => jednako(A.inputSystem(saKomandama({puca: true})).entiteti.length, 1));
+  test("kretanje sabira brzinu", () => { const s = A.pocetniSvet(); const t = {...s, entiteti: [{...s.entiteti[0], Velocity: A.Velocity(3, -2)}]}; jednako(igrac(A.movementSystem(t)).Position, {x: 403, y: 298}); });
+  test("kretanje: igrac ostaje u areni", () => { const s = A.pocetniSvet(); const t = {...s, entiteti: [{...s.entiteti[0], Position: A.Position(799, 2), Velocity: A.Velocity(50, -50)}]}; jednako(igrac(A.movementSystem(t)).Position, {x: 786, y: 14}); });
+  test("kretanje: metak sme van arene", () => { const s = A.pocetniSvet(); const m = A.createEntity(9, {Position: A.Position(799, 5), Velocity: A.Velocity(9, 0), Collider: A.Collider(4), Bullet: A.Bullet("igrac")}); jednako(A.movementSystem({...s, entiteti: [m]}).entiteti[0].Position.x, 808); });
 };
 </script>

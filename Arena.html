@@ -102,6 +102,59 @@ const pocetniSvet = (seme = 1) => ({
   sledeciId: 2,
 });
 
+// ---------- Ulaz ----------
+// Sirovo stanje ulaza; jedino mesto koje osluskivaci menjaju
+const sirovo = {tasteri: {}, misX: 400, misY: 300, misDole: false};
+
+// Sirovo stanje -> komande igraca (1, -1 ili 0 po osi)
+const komandeSaTastature = (sirovo) => {
+  const dole = (...kodovi) => kodovi.some((kod) => sirovo.tasteri[kod]);
+  return {
+    dx: (dole("KeyD", "ArrowRight") ? 1 : 0) - (dole("KeyA", "ArrowLeft") ? 1 : 0),
+    dy: (dole("KeyS", "ArrowDown") ? 1 : 0) - (dole("KeyW", "ArrowUp") ? 1 : 0),
+    puca: sirovo.misDole || !!sirovo.tasteri.Space,
+    ciljX: sirovo.misX,
+    ciljY: sirovo.misY,
+  };
+};
+
+// Metak koji izlazi iz strelca u datom smeru (isti oblik za igraca i protivnike)
+const napraviMetak = (id, strelac, pravac, vlasnik, brzina, trajanje) => {
+  const odmak = strelac.Collider.r + 4;
+  return createEntity(id, {
+    Position: Position(strelac.Position.x + pravac.x * odmak, strelac.Position.y + pravac.y * odmak),
+    Velocity: Velocity(pravac.x * brzina, pravac.y * brzina),
+    Collider: Collider(4), Lifetime: Lifetime(trajanje), Bullet: Bullet(vlasnik),
+  });
+};
+
+// Komande -> brzina igraca, a po potrebi i novi metak
+const inputSystem = (svet) => {
+  const {dx, dy, puca, ciljX, ciljY} = svet.komande;
+  const pravac = smer(0, 0, dx, dy);
+  const saBrzinom = naEntitetima((e) => e.Player ? {...e, Velocity: Velocity(pravac.x * 4, pravac.y * 4)} : e)(svet);
+  const igrac = saBrzinom.entiteti.find((e) => e.Player);
+  if (!igrac || !puca || svet.frejm < igrac.Weapon.spremno) return saBrzinom;
+  const cilj = smer(igrac.Position.x, igrac.Position.y, ciljX, ciljY);
+  if (cilj.x === 0 && cilj.y === 0) return saBrzinom;
+  const metak = napraviMetak(svet.sledeciId, igrac, cilj, "igrac", 9, 70);
+  const prepunjen = naEntitetima((e) => e.Player ? {...e, Weapon: Weapon(e.Weapon.pauza, svet.frejm + e.Weapon.pauza)} : e)(saBrzinom);
+  return {...prepunjen, entiteti: [...prepunjen.entiteti, metak], sledeciId: svet.sledeciId + 1};
+};
+
+// ---------- Kretanje ----------
+// Drzi vrednost izmedju r i najvise - r
+const ogranici = (v, r, najvise) => Math.min(Math.max(v, r), najvise - r);
+
+// Sabira brzinu; igrac i protivnici ostaju u areni, metci smeju van
+const movementSystem = naEntitetima((e) => {
+  if (!e.Position || !e.Velocity) return e;
+  const x = e.Position.x + e.Velocity.dx;
+  const y = e.Position.y + e.Velocity.dy;
+  if (e.Player || e.Enemy) return {...e, Position: Position(ogranici(x, e.Collider.r, SIRINA), ogranici(y, e.Collider.r, VISINA))};
+  return {...e, Position: Position(x, y)};
+});
+
 const pokreni = () => {};
 
 if (!window.TESTIRANJE) pokreni();
