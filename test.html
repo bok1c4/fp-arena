@@ -6,7 +6,7 @@ const test = (ime, f) => testovi.push([ime, f]);
 const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
 const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
 const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
-const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem";   // spisak imena koja testovi koriste, dopunjava se po zadacima
 fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
@@ -47,5 +47,19 @@ const definisiTestove = (A) => {
   test("kretanje sabira brzinu", () => { const s = A.pocetniSvet(); const t = {...s, entiteti: [{...s.entiteti[0], Velocity: A.Velocity(3, -2)}]}; jednako(igrac(A.movementSystem(t)).Position, {x: 403, y: 298}); });
   test("kretanje: igrac ostaje u areni", () => { const s = A.pocetniSvet(); const t = {...s, entiteti: [{...s.entiteti[0], Position: A.Position(799, 2), Velocity: A.Velocity(50, -50)}]}; jednako(igrac(A.movementSystem(t)).Position, {x: 786, y: 14}); });
   test("kretanje: metak sme van arene", () => { const s = A.pocetniSvet(); const m = A.createEntity(9, {Position: A.Position(799, 5), Velocity: A.Velocity(9, 0), Collider: A.Collider(4), Bullet: A.Bullet("igrac")}); jednako(A.movementSystem({...s, entiteti: [m]}).entiteti[0].Position.x, 808); });
+  const protivnik = (id, x, y, tip = "juri", hp = 2) => A.createEntity(id, {Position: A.Position(x, y), Velocity: A.Velocity(0, 0), Collider: A.Collider(14), Health: A.Health(hp), Enemy: A.Enemy(tip)});
+  const metak = (id, x, y, vlasnik = "igrac") => A.createEntity(id, {Position: A.Position(x, y), Velocity: A.Velocity(0, 0), Collider: A.Collider(4), Lifetime: A.Lifetime(70), Bullet: A.Bullet(vlasnik)});
+  const sa = (...dodatni) => { const s = A.pocetniSvet(); return {...s, entiteti: [...s.entiteti, ...dodatni], sledeciId: 100}; };
+  test("sudaraju: dodir i razmak", () => { tacno(A.sudaraju(protivnik(2, 0, 0), metak(3, 17, 0))); tacno(!A.sudaraju(protivnik(2, 0, 0), metak(3, 18, 0))); });
+  test("sudar: metak igraca skida zivot protivniku", () => { const s = A.collisionSystem(sa(protivnik(2, 100, 100), metak(3, 100, 100))); jednako(s.entiteti.find(e => e.id === 2).Health.hp, 1); jednako(s.entiteti.find(e => e.id === 3).Lifetime.preostalo, 0); jednako(s.entiteti.filter(e => e.Particle).length, 10); });
+  test("sudar: dva metka, dve stete", () => jednako(A.collisionSystem(sa(protivnik(2, 100, 100), metak(3, 100, 100), metak(4, 102, 100))).entiteti.find(e => e.id === 2).Health.hp, 0));
+  test("sudar: metak igraca ne pogadja igraca", () => jednako(igrac(A.collisionSystem(sa(metak(3, 400, 300)))).Health.hp, 5));
+  test("sudar: metak protivnika pogadja igraca", () => jednako(igrac(A.collisionSystem(sa(metak(3, 400, 300, "protivnik")))).Health.hp, 4));
+  test("sudar: dodir sa protivnikom", () => { const s = A.collisionSystem(sa(protivnik(2, 405, 300))); jednako(igrac(s).Health.hp, 4); jednako(s.entiteti.find(e => e.id === 2).Health.hp, 0); });
+  test("sudar: bez dodira nista se ne menja", () => { const s = sa(protivnik(2, 100, 100)); jednako(A.collisionSystem(s).entiteti, s.entiteti); });
+  test("ciscenje: mrtav protivnik donosi poene", () => { const s = A.cleanupSystem(sa(protivnik(2, 1, 1, "kruzi", 0), protivnik(3, 9, 9, "juri", 1))); jednako(s.poeni, 20); jednako(s.entiteti.filter(e => e.Enemy).length, 1); });
+  test("ciscenje: istekao metak nestaje", () => { const m = {...metak(3, 1, 1), Lifetime: A.Lifetime(1, 70)}; jednako(A.cleanupSystem(sa(m)).entiteti.length, 1); });
+  test("ciscenje: trajanje se smanjuje", () => jednako(A.cleanupSystem(sa(metak(3, 1, 1))).entiteti[1].Lifetime.preostalo, 69));
+  test("ciscenje: mrtav igrac znaci kraj, igrac ostaje", () => { const s0 = A.pocetniSvet(); const s = A.cleanupSystem({...s0, entiteti: [{...s0.entiteti[0], Health: A.Health(0, 5)}]}); jednako(s.status, "kraj"); jednako(s.entiteti.length, 1); });
 };
 </script>

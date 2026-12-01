@@ -155,6 +155,67 @@ const movementSystem = naEntitetima((e) => {
   return {...e, Position: Position(x, y)};
 });
 
+// ---------- Sudari ----------
+// Dva kruga se dodiruju kad je rastojanje centara manje od zbira poluprecnika
+const sudaraju = (a, b) => rastojanje2(a.Position, b.Position) < (a.Collider.r + b.Collider.r) ** 2;
+
+// Jedna cestica iz rafala od 10: ugao zavisi od rednog broja i, brzina od slucajnog broja
+const napraviCesticu = (id, poz, i, broj) => {
+  const ugao = 2 * Math.PI * i / 10;
+  const brzina = 1 + 2 * broj;
+  return createEntity(id, {
+    Position: Position(poz.x, poz.y), Velocity: Velocity(Math.cos(ugao) * brzina, Math.sin(ugao) * brzina),
+    Lifetime: Lifetime(25), Particle: Particle(),
+  });
+};
+
+// Racuna pogotke, steti pogodjene, trosi metke i dodaje cestice
+const collisionSystem = (svet) => {
+  const igraci = svet.entiteti.filter((e) => e.Player);
+  const protivnici = svet.entiteti.filter((e) => e.Enemy);
+  const metkiIgraca = svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "igrac");
+  const metkiProtivnika = svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "protivnik");
+  // Pogodak: {cilj: id pogodjenog, metak: id metka ili null, steta}
+  const pogoci = [
+    ...metkiIgraca.flatMap((m) => protivnici.filter((p) => sudaraju(m, p)).map((p) => ({cilj: p.id, metak: m.id, steta: 1}))),
+    ...metkiProtivnika.flatMap((m) => igraci.filter((i) => sudaraju(m, i)).map((i) => ({cilj: i.id, metak: m.id, steta: 1}))),
+    ...protivnici.flatMap((p) => igraci.filter((i) => sudaraju(p, i)).flatMap((i) => [
+      {cilj: i.id, metak: null, steta: 1},
+      {cilj: p.id, metak: null, steta: p.Health.hp},   // protivnik se razbija o igraca
+    ])),
+  ];
+  if (pogoci.length === 0) return svet;
+  const steta = pogoci.reduce((zbir, p) => ({...zbir, [p.cilj]: (zbir[p.cilj] || 0) + p.steta}), {});
+  const potroseni = pogoci.map((p) => p.metak);
+  const azurirani = svet.entiteti.map((e) => {
+    if (e.id in steta) return {...e, Health: Health(Math.max(0, e.Health.hp - steta[e.id]), e.Health.max)};
+    if (potroseni.includes(e.id)) return {...e, Lifetime: Lifetime(0, e.Lifetime.ukupno)};
+    return e;
+  });
+  // Deset mesta za cesticu po pogodjenom entitetu
+  const mesta = svet.entiteti.filter((e) => e.id in steta).flatMap((e) => Array.from({length: 10}, (_, i) => ({poz: e.Position, i})));
+  const rafal = mesta.reduce((s, m) => {
+    const [broj, seme] = sledeci(s.seme);
+    return {seme, cestice: [...s.cestice, napraviCesticu(svet.sledeciId + s.cestice.length, m.poz, m.i, broj)]};
+  }, {seme: svet.seme, cestice: []});
+  return {...svet, entiteti: [...azurirani, ...rafal.cestice], seme: rafal.seme, sledeciId: svet.sledeciId + rafal.cestice.length};
+};
+
+// ---------- Ciscenje ----------
+const POENI = {juri: 10, kruzi: 20, plasljiv: 15};
+
+// Smanjuje trajanje, uklanja istekle i mrtve (igrac ostaje), racuna poene i kraj igre
+const cleanupSystem = (svet) => {
+  const umanjeni = naEntitetima((e) => e.Lifetime ? {...e, Lifetime: Lifetime(e.Lifetime.preostalo - 1, e.Lifetime.ukupno)} : e)(svet).entiteti;
+  const treba = (e) => !e.Player && ((e.Lifetime && e.Lifetime.preostalo <= 0) || (e.Health && e.Health.hp <= 0));
+  const uklonjeni = umanjeni.filter(treba);
+  const zivi = umanjeni.filter((e) => !treba(e));
+  const zarada = uklonjeni.filter((e) => e.Enemy).reduce((zbir, e) => zbir + POENI[e.Enemy.tip], 0);
+  const igrac = zivi.find((e) => e.Player);
+  const kraj = igrac && igrac.Health.hp <= 0;
+  return {...svet, entiteti: zivi, poeni: svet.poeni + zarada, status: kraj ? "kraj" : svet.status};
+};
+
 const pokreni = () => {};
 
 if (!window.TESTIRANJE) pokreni();
