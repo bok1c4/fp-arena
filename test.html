@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>Arena — testovi</title><pre id="izlaz">…</pre>
+<script>
+window.TESTIRANJE = true;
+const testovi = [];
+const test = (ime, f) => testovi.push([ime, f]);
+const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
+const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
+const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+fetch("Arena.html").then(r => r.text()).then(html => {
+  const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const A = new Function(`${kod}; return {${IMENA}};`)();
+  definisiTestove(A);
+  const pali = testovi.flatMap(([ime, f]) => { try { f(); return []; } catch (e) { return [`PADA: ${ime} — ${e.message}`]; } });
+  document.getElementById("izlaz").textContent = pali.length ? pali.join("\n") : `SVE PROLAZI (${testovi.length})`;
+}).catch(e => { document.getElementById("izlaz").textContent = "GREŠKA: " + e.message; });
+const definisiTestove = (A) => {
+  test("pipe primenjuje sleva nadesno", () => jednako(A.pipe(x => x + 1, x => x * 2)(3), 8));
+  test("pipe bez funkcija vraća ulaz", () => jednako(A.pipe()(5), 5));
+  test("sledeci je deterministican", () => { jednako(A.sledeci(1), A.sledeci(1)); jednako(A.sledeci(1)[1], 1015568748); });
+  test("sledeci daje broj u [0, 1)", () => { const [b] = A.sledeci(42); tacno(b >= 0 && b < 1); });
+  test("smer je jedinicni", () => { const s = A.smer(0, 0, 3, 4); pribliz(s.x, 0.6); pribliz(s.y, 0.8); });
+  test("smer iste tacke je nula, bez NaN", () => jednako(A.smer(5, 5, 5, 5), {x: 0, y: 0}));
+  test("rastojanje2", () => jednako(A.rastojanje2({x: 0, y: 0}, {x: 3, y: 4}), 25));
+  test("naEntitetima ne menja ulaz", () => {
+    const svet = A.pocetniSvet(); const kopija = JSON.stringify(svet);
+    const novi = A.naEntitetima(e => ({...e, Position: A.Position(1, 2)}))(svet);
+    jednako(JSON.stringify(svet), kopija); jednako(novi.entiteti[0].Position, {x: 1, y: 2}); tacno(novi !== svet);
+  });
+  test("pocetniSvet ima jednog igraca u centru", () => {
+    const s = A.pocetniSvet(7); jednako(s.entiteti.length, 1); tacno(!!s.entiteti[0].Player);
+    jednako(s.entiteti[0].Position, {x: 400, y: 300}); jednako(s.seme, 7); jednako(s.status, "igra");
+  });
+};
+</script>

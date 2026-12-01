@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena</title>
+<style>
+  body{margin:0;padding:24px;background:#16171b;font-family:system-ui,"Segoe UI",sans-serif}
+  #igra{position:relative;width:800px;max-width:100%;margin:0 auto;border-radius:12px;overflow:hidden}
+  #hud{display:flex;align-items:center;gap:18px;padding:10px 14px;font-size:14px}
+  #hud b{font-size:18px}
+  .sp{flex:1}
+  .traka{width:110px;height:10px;border-radius:5px;overflow:hidden}
+  #zivot{display:block;height:100%;width:100%}
+  #oznaka{padding:3px 10px;font-size:11px}
+  #platno{display:block;width:100%;height:auto}
+  .tasteri{padding:8px 14px;font-size:12px}
+  #poruka{margin:0;padding:0 14px 8px;font-size:12px}
+  .nazad{display:block;text-align:center;margin-top:12px;color:#9a9ca5;font-size:13px}
+  .neon{background:#0b0d1a;border:1px solid #23284a;box-shadow:0 0 40px #3b5bff22}
+  .neon #hud{background:#0f1226;color:#cfd6ff;border-bottom:1px solid #23284a;letter-spacing:.04em}
+  .neon #hud b{color:#fff;text-shadow:0 0 12px #5b8cff}
+  .neon .traka{background:#1b2040} .neon #zivot{background:linear-gradient(90deg,#33e1ff,#5b8cff);box-shadow:0 0 10px #33e1ff}
+  .neon #oznaka{border-radius:99px;border:1px solid #ff4fd8;color:#ff9be9;box-shadow:0 0 10px #ff4fd855}
+  .neon .tasteri,.neon #poruka{background:#0f1226;color:#7c86b8;border-top:1px solid #23284a}
+  .retro{background:#0a120a;border:2px solid #2c5a2c;border-radius:4px}
+  .retro #hud,.retro .tasteri,.retro #poruka{font-family:Consolas,"Courier New",monospace;background:#0d180d;color:#6dff6d;text-transform:uppercase}
+  .retro #hud{border-bottom:2px solid #2c5a2c} .retro #hud b{color:#c8ffc8}
+  .retro .traka{background:#143014;border-radius:0} .retro #zivot{background:#6dff6d}
+  .retro #oznaka{border:2px solid #ffd84f;color:#ffd84f;padding:2px 8px}
+  .retro .tasteri{border-top:2px solid #2c5a2c;color:#3fa63f}
+  .retro::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 4px)}
+</style>
+</head>
+<body>
+<div id="igra" class="neon">
+  <div id="hud">
+    <span>Poeni <b id="poeni">0</b></span>
+    <span>Talas <b id="talas">0</b></span>
+    <span>Život</span>
+    <div class="traka"><i id="zivot"></i></div>
+    <span class="sp"></span>
+    <span id="oznaka" hidden>AUTOPILOT</span>
+  </div>
+  <canvas id="platno" width="800" height="600"></canvas>
+  <div class="tasteri">WASD kretanje · miš nišan i pucanje · R premotaj · P autopilot · T tema</div>
+  <p id="poruka" hidden></p>
+</div>
+<a class="nazad" href="/">← Projekti</a>
+
+<script>
+// ---------- Konstante i komponente ----------
+const SIRINA = 800;
+const VISINA = 600;
+
+const Position = (x, y) => ({x, y});
+const Velocity = (dx, dy) => ({dx, dy});
+const Collider = (r) => ({r});
+const Health = (hp, max = hp) => ({hp, max});
+const Weapon = (pauza, spremno = 0) => ({pauza, spremno});
+const Lifetime = (preostalo, ukupno = preostalo) => ({preostalo, ukupno});
+const Brain = (strategija) => ({strategija});
+const Player = () => ({});
+const Enemy = (tip) => ({tip});
+const Bullet = (vlasnik) => ({vlasnik});   // "igrac" ili "protivnik"
+const Particle = () => ({});
+
+// ---------- Jezgro engine-a ----------
+const createEntity = (id, komponente) => ({id, ...komponente});
+
+// Slaze funkcije sleva nadesno
+const pipe = (...funkcije) => (x) => funkcije.reduce((rezultat, f) => f(rezultat), x);
+
+// Pravi sistem od funkcije koja obradi jedan entitet: f(entitet, svet) -> entitet
+const naEntitetima = (f) => (svet) => ({...svet, entiteti: svet.entiteti.map((e) => f(e, svet))});
+
+// Generator pseudo-slucajnih brojeva: seme -> [broj u [0, 1), novo seme]
+const sledeci = (seme) => {
+  const novoSeme = (seme * 1664525 + 1013904223) % 4294967296;
+  return [novoSeme / 4294967296, novoSeme];
+};
+
+// Jedinicni vektor od prve tacke ka drugoj; nula-vektor kad su tacke iste
+const smer = (odX, odY, doX, doY) => {
+  const dx = doX - odX;
+  const dy = doY - odY;
+  const duzina = Math.hypot(dx, dy);
+  return duzina === 0 ? {x: 0, y: 0} : {x: dx / duzina, y: dy / duzina};
+};
+
+// Kvadrat rastojanja dve pozicije (bez korena)
+const rastojanje2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+// ---------- Pocetni svet ----------
+const pocetniSvet = (seme = 1) => ({
+  entiteti: [createEntity(1, {
+    Position: Position(400, 300), Velocity: Velocity(0, 0), Collider: Collider(14),
+    Health: Health(5), Weapon: Weapon(10), Player: Player(),
+  })],
+  frejm: 0, poeni: 0, talas: 0, seme, status: "igra",
+  komande: {dx: 0, dy: 0, puca: false, ciljX: 400, ciljY: 300},
+  sledeciId: 2,
+});
+
+const pokreni = () => {};
+
+if (!window.TESTIRANJE) pokreni();
+</script>
+</body>
+</html>
