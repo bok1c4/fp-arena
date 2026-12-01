@@ -318,6 +318,6 @@ Ništa od ovoga se ne radi pre odbrane i bez mog izričitog odobrenja. Ovde je s
 
 1. Otvori repo portfolija (lokalnu kopiju).
 2. Kopiraj `Arena.html` iz ovog foldera u repo portfolija kao `public/arena/index.html`.
-3. Ne objavljuju se: `test.html`, `mockup-izgled.html`, snimci ekrana (`snimak-neon.jpg`, `snimak-retro.jpg`) i svi `.md` fajlovi (`ODBRANA.md`, `DIZAJN.md`, `PLAN.md`).
+3. Ne objavljuju se: `test.html`, `mockup-izgled.html`, snimci ekrana (`snimci/neon.jpg`, `snimci/retro.jpg`) i svi `.md` fajlovi (`ODBRANA.md`, `DIZAJN.md`, `PLAN.md`).
 4. Proveri da link `← Projekti` u dnu stranice (`href="/"`) vodi na početnu stranu portfolija.
 5. Tek tada, na izričit zahtev, commit i objava u repou portfolija.

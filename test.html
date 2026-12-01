@@ -11,8 +11,11 @@ fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
   definisiTestove(A);
-  const pali = testovi.flatMap(([ime, f]) => { try { f(); return []; } catch (e) { return [`PADA: ${ime} — ${e.message}`]; } });
-  document.getElementById("izlaz").textContent = pali.length ? pali.join("\n") : `SVE PROLAZI (${testovi.length})`;
+  const rezultati = testovi.map(([ime, f]) => { try { f(); return {ime, ok: true}; } catch (e) { return {ime, ok: false, poruka: e.message}; } });
+  const pali = rezultati.filter(r => !r.ok);
+  const naslov = pali.length ? `PADA ${pali.length} od ${rezultati.length}` : `SVE PROLAZI (${rezultati.length})`;
+  const linije = rezultati.map(r => r.ok ? `✓ ${r.ime}` : `✗ ${r.ime} — ${r.poruka}`);
+  document.getElementById("izlaz").textContent = [naslov, ...linije].join("\n");
 }).catch(e => { document.getElementById("izlaz").textContent = "GREŠKA: " + e.message; });
 const definisiTestove = (A) => {
   test("pipe primenjuje sleva nadesno", () => jednako(A.pipe(x => x + 1, x => x * 2)(3), 8));
