@@ -6,7 +6,7 @@ const test = (ime, f) => testovi.push([ime, f]);
 const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
 const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
 const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
-const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem, juri, kruzi, beziKadJeRanjen, TIPOVI, noviProtivnik, brainSystem, waveSystem, korak";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem, juri, kruzi, beziKadJeRanjen, TIPOVI, noviProtivnik, brainSystem, waveSystem, komandeAutopilota, korak";   // spisak imena koja testovi koriste, dopunjava se po zadacima
 fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
@@ -82,6 +82,12 @@ const definisiTestove = (A) => {
   test("talas: isto seme, isti talas", () => jednako(JSON.stringify(A.waveSystem(A.pocetniSvet(5))), JSON.stringify(A.waveSystem(A.pocetniSvet(5)))));
   test("talas: dok ima protivnika, nista", () => { const s = sa(protivnik(2, 1, 1)); tacno(A.waveSystem(s) === s); });
   test("talas: posle kraja igre, nista", () => { const s = {...A.pocetniSvet(), status: "kraj"}; tacno(A.waveSystem(s) === s); });
+  test("autopilot: nisani najblizeg", () => { const k = A.komandeAutopilota(sa(protivnik(2, 700, 300), protivnik(3, 300, 300))); jednako([k.ciljX, k.ciljY, k.puca], [300, 300, true]); });
+  test("autopilot: bezi od bliskog protivnika", () => jednako(A.komandeAutopilota(sa(protivnik(2, 340, 300))).dx, 1));
+  test("autopilot: dalek protivnik ga ne pomera", () => { const k = A.komandeAutopilota(sa(protivnik(2, 50, 300))); jednako([k.dx, k.dy], [0, 0]); });
+  test("autopilot: bez protivnika, bez NaN, ne puca", () => jednako(A.komandeAutopilota(A.pocetniSvet()), {dx: 0, dy: 0, puca: false, ciljX: 400, ciljY: 300}));
+  test("autopilot: protivnik tacno na igracu, bez NaN", () => { const k = A.komandeAutopilota(sa(protivnik(2, 400, 300))); tacno([k.dx, k.dy].every(Number.isFinite)); });
+  test("autopilot: iz ugla se vraca ka centru", () => { const s0 = A.pocetniSvet(); const k = A.komandeAutopilota({...s0, entiteti: [{...s0.entiteti[0], Position: A.Position(20, 20)}]}); jednako([k.dx, k.dy], [1, 1]); });
   test("korak: 300 frejmova bez NaN i bez izmene ulaza", () => {
     const pocetak = A.pocetniSvet(3); const kopija = JSON.stringify(pocetak);
     const kraj = Array.from({length: 300}).reduce((s) => A.korak({...s, komande: {dx: 1, dy: 0, puca: true, ciljX: 0, ciljY: 0}}), pocetak);

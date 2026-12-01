@@ -295,6 +295,25 @@ const waveSystem = (svet) => {
 // Jedan korak igre: sistemi redom, pa sledeci frejm
 const korak = pipe(inputSystem, brainSystem, movementSystem, collisionSystem, cleanupSystem, waveSystem, (svet) => ({...svet, frejm: svet.frejm + 1}));
 
+// ---------- Autopilot ----------
+// Isti oblik komandi kao tastatura: nisani najblizeg protivnika, bezi od bliskih pretnji
+const komandeAutopilota = (svet) => {
+  const centar = {x: SIRINA / 2, y: VISINA / 2};
+  const igrac = svet.entiteti.find((e) => e.Player);
+  if (!igrac) return {dx: 0, dy: 0, puca: false, ciljX: centar.x, ciljY: centar.y};
+  const od = (e) => rastojanje2(e.Position, igrac.Position);
+  const protivnici = svet.entiteti.filter((e) => e.Enemy);
+  const meta = protivnici.reduce((a, b) => (a && od(a) <= od(b) ? a : b), null);
+  const pretnje = [...protivnici, ...svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "protivnik")];
+  const bliske = pretnje.filter((e) => od(e) > 0 && od(e) < 180 ** 2);
+  // Zbir odbijanja (jace sto je pretnja bliza) plus slabo privlacenje ka centru
+  const zbir = bliske.reduce((s, e) => ({x: s.x + (igrac.Position.x - e.Position.x) / od(e), y: s.y + (igrac.Position.y - e.Position.y) / od(e)}),
+    {x: (centar.x - igrac.Position.x) * 0.00002, y: (centar.y - igrac.Position.y) * 0.00002});
+  const znak = (v) => (Math.abs(v) > 0.0005 ? Math.sign(v) : 0);
+  const cilj = meta ? meta.Position : centar;
+  return {dx: znak(zbir.x), dy: znak(zbir.y), puca: !!meta, ciljX: cilj.x, ciljY: cilj.y};
+};
+
 const pokreni = () => {};
 
 if (!window.TESTIRANJE) pokreni();
