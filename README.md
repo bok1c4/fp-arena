@@ -20,6 +20,7 @@ Igraj u pregledaču: https://bok1c4.github.io/fp-arena/ (ili preuzmi `Arena.html
 | R (držati) | premotavanje unazad |
 | P | autopilot (igra sam) |
 | T | promena teme (Neon / Retro) |
+| L ili klik na oznaku `SR` / `EN` | promena jezika (srpski / engleski) |
 | + i − | brže / sporije |
 | N | nova igra (sledeće seme) |
 | Enter | nova igra posle kraja |
@@ -36,11 +37,11 @@ Igraj u pregledaču: https://bok1c4.github.io/fp-arena/ (ili preuzmi `Arena.html
 
 ## Pokretanje
 
-Otvori `Arena.html` u pregledaču. Nije potreban server ni instalacija. Svako učitavanje počinje od nasumičnog semena, prikazanog u traci iznad platna; da ponoviš istu igru, otvori `Arena.html#<seme>` (npr. `Arena.html#4821`).
+Otvori `Arena.html` u pregledaču. Interfejs je na srpskom i engleskom; početni jezik je jezik pregledača, a menja se tasterom L. Nije potreban server ni instalacija. Svako učitavanje počinje od nasumičnog semena, prikazanog u traci iznad platna; da ponoviš istu igru, otvori `Arena.html#<seme>` (npr. `Arena.html#4821`).
 
 ## Testovi
 
-Testovi su u `test.html` (70 testova, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
+Testovi su u `test.html` (73 testa, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File testovi.ps1
@@ -54,11 +55,11 @@ Sadržaj `snimci/test-log.txt`:
 
 ```
 Arena - testovi
-Vreme:   2026-12-01 21:20:05
+Vreme:   2026-12-01 22:55:08
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
-SVE PROLAZI (70)
+SVE PROLAZI (73)
 ✓ pipe primenjuje sleva nadesno
 ✓ pipe bez funkcija vraća ulaz
 ✓ sledeci je deterministican
@@ -129,14 +130,17 @@ SVE PROLAZI (70)
 ✓ seme: susedna semena daju razlicite igre
 ✓ promeniBrzinu: duplo, pola i granice
 ✓ teme imaju ista polja
+✓ jezici imaju ista polja
+✓ jezik: prekidac i nova igra
+✓ jezik nije deo sveta: premotavanje ga ne menja
 
-Rezultat: SVE PROLAZI (70)
+Rezultat: SVE PROLAZI (73)
 ```
 
 ## Struktura
 
 - `Arena.html` — cela igra: komponente, sistemi, render, ljuska sa događajima.
-- `test.html` — 70 testova koji učitavaju `Arena.html`.
+- `test.html` — 73 testa koji učitavaju `Arena.html`.
 - `testovi.ps1` — pokretanje testova iz terminala (headless Chrome).
 - `ODBRANA.md` — pregled koda za odbranu: gde je šta i kako se menja.
 - `DIZAJN.md` — dizajn projekta: odluke i izgled.

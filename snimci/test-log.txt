@@ -1,9 +1,9 @@
 Arena - testovi
-Vreme:   2026-12-01 21:20:05
+Vreme:   2026-12-01 22:55:08
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
-SVE PROLAZI (70)
+SVE PROLAZI (73)
 ✓ pipe primenjuje sleva nadesno
 ✓ pipe bez funkcija vraća ulaz
 ✓ sledeci je deterministican
@@ -74,5 +74,8 @@ SVE PROLAZI (70)
 ✓ seme: susedna semena daju razlicite igre
 ✓ promeniBrzinu: duplo, pola i granice
 ✓ teme imaju ista polja
+✓ jezici imaju ista polja
+✓ jezik: prekidac i nova igra
+✓ jezik nije deo sveta: premotavanje ga ne menja
 
-Rezultat: SVE PROLAZI (70)
+Rezultat: SVE PROLAZI (73)

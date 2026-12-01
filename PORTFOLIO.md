@@ -14,12 +14,13 @@ Arena is one HTML file with no libraries. The engine follows the entity-componen
 - Seeded randomness: the seed is shown in the HUD and `#<seed>` in the address replays that game.
 - Three enemy behaviours built from strategy functions, one of them a higher-order wrapper (`beziKadJeRanjen`).
 - Game speed from 0.5× to 8× with a fixed-step loop, independent of the display refresh rate.
-- 70 browser tests cover the pure logic, including determinism and rewind-then-replay.
+- The interface is available in Serbian and English (key L or a click on the tag in the HUD); the texts are plain data objects, like the themes, so adding a language means adding one object.
+- 73 browser tests cover the pure logic, including determinism and rewind-then-replay.
 
-## Tech and numbers (measured at commit 445ef22, 2026-12-01)
+## Tech and numbers (measured on 2026-12-01 at the commit that added the language switch)
 - JavaScript, HTML, CSS, Canvas 2D; no libraries, no build step.
-- `Arena.html`: 500 lines, about 25 KB, one `<script>` element, no external files.
-- `test.html`: 70 tests, all passing in Chrome 158; run from a terminal with `testovi.ps1`.
+- `Arena.html`: 520 lines, about 27 KB, one `<script>` element, no external files.
+- `test.html`: 73 tests, all passing in Chrome 158; run from a terminal with `testovi.ps1`.
 - No `class`, no `this`; impure code is limited to input listeners, rendering and the game loop.
 
 ## Links
@@ -32,7 +33,7 @@ Arena is one HTML file with no libraries. The engine follows the entity-componen
 | `snimci/demo.gif` | https://raw.githubusercontent.com/bok1c4/fp-arena/main/snimci/demo.gif | 480×392, about 16 s: autopilot in the Neon theme, a rewind, then the Retro theme. The top strip in the GIF was drawn by the recording helper. |
 | `snimci/neon.jpg` | https://raw.githubusercontent.com/bok1c4/fp-arena/main/snimci/neon.jpg | 800×655 screenshot of the page in the Neon theme with the autopilot on. |
 | `snimci/retro.jpg` | https://raw.githubusercontent.com/bok1c4/fp-arena/main/snimci/retro.jpg | 800×655 screenshot of the page in the Retro theme. |
-| `snimci/testovi.png` | https://raw.githubusercontent.com/bok1c4/fp-arena/main/snimci/testovi.png | 900×1500 screenshot of the test page listing all 70 passing tests. |
+| `snimci/testovi.png` | https://raw.githubusercontent.com/bok1c4/fp-arena/main/snimci/testovi.png | 900×1500 screenshot of the test page listing all 73 passing tests. |
 
 ## Controls
 | Key | Action |
@@ -42,12 +43,13 @@ Arena is one HTML file with no libraries. The engine follows the entity-componen
 | R (hold) | Rewind time |
 | P | Autopilot on/off |
 | T | Switch theme |
+| L | Switch language (Serbian / English) |
 | + / − | Game speed (0.5× to 8×) |
 | N | New game with the next seed |
 | Enter | New game after game over |
 
 ## Context
-Exam project for the course Functional Programming (4th year), December 2026. The UI text and code identifiers are in Serbian.
+Exam project for the course Functional Programming (4th year), December 2026. The UI is available in Serbian and English; code identifiers are in Serbian.
 How it was made: the design and the plan were worked out with the author; the implementation was written by AI agents, with a review after each task and a final whole-project review.
 
 ## Suggested tags

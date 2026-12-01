@@ -13,6 +13,7 @@
   .traka{width:110px;height:10px;border-radius:5px;overflow:hidden}
   #zivot{display:block;height:100%;width:100%}
   #oznaka{padding:3px 10px;font-size:11px}
+  #jezik{cursor:pointer;font-size:11px;opacity:.8}
   #platno{display:block;width:100%;height:auto}
   .tasteri{padding:8px 14px;font-size:12px}
   #poruka{margin:0;padding:0 14px 8px;font-size:12px}
@@ -35,20 +36,21 @@
 <body>
 <div id="igra" class="neon">
   <div id="hud">
-    <span>Poeni <b id="poeni">0</b></span>
-    <span>Talas <b id="talas">0</b></span>
-    <span>Život</span>
+    <span><span data-tekst="poeni">Poeni</span> <b id="poeni">0</b></span>
+    <span><span data-tekst="talas">Talas</span> <b id="talas">0</b></span>
+    <span data-tekst="zivot">Život</span>
     <div class="traka"><i id="zivot"></i></div>
-    <span>Seme <b id="seme">1</b></span>
-    <span>Brzina <b id="brzina">1×</b></span>
+    <span><span data-tekst="seme">Seme</span> <b id="seme">1</b></span>
+    <span><span data-tekst="brzina">Brzina</span> <b id="brzina">1×</b></span>
     <span class="sp"></span>
-    <span id="oznaka" hidden>AUTOPILOT</span>
+    <span id="jezik" data-tekst="oznaka">SR</span>
+    <span id="oznaka" data-tekst="autopilot" hidden>AUTOPILOT</span>
   </div>
   <canvas id="platno" width="800" height="600"></canvas>
-  <div class="tasteri">WASD kretanje · miš nišan i pucanje · R premotaj · P autopilot · T tema · + − brzina · N nova igra</div>
-  <p id="poruka" hidden></p>
+  <div class="tasteri" data-tekst="tasteri">WASD kretanje · miš nišan i pucanje · R premotaj · P autopilot · T tema · + − brzina · N nova igra · L jezik</div>
+  <p id="poruka" data-tekst="telefon" hidden></p>
 </div>
-<a class="nazad" href="/">← Projekti</a>
+<a class="nazad" href="/" data-tekst="nazad">← Projekti</a>
 
 <script>
 // ---------- Konstante i komponente ----------
@@ -332,7 +334,7 @@ const komandeAutopilota = (svet) => {
 // ---------- Stanje ljuske ----------
 const ISTORIJA = 600;   // koliko frejmova unazad se moze premotati
 const TRAJANJE_KORAKA = 1000 / 60;   // igra radi tacno 60 koraka u sekundi
-const pocetnoStanje = (seme = 1) => ({svet: pocetniSvet(promesaj(seme)), istorija: [], autopilot: false, tema: "neon", premotava: false, brzina: 1, seme});
+const pocetnoStanje = (seme = 1) => ({svet: pocetniSvet(promesaj(seme)), istorija: [], autopilot: false, tema: "neon", jezik: "sr", premotava: false, brzina: 1, seme});
 // Jedan frejm: premotavanje (R), korak igre, ili mirovanje posle kraja
 const okvir = (stanje, sirovo) => {
   if (sirovo.tasteri.KeyR && stanje.istorija.length > 0)
@@ -346,10 +348,22 @@ const okvir = (stanje, sirovo) => {
 };
 const prebaciAutopilot = (stanje) => ({...stanje, autopilot: !stanje.autopilot});
 const sledecaTema = (stanje) => ({...stanje, tema: stanje.tema === "neon" ? "retro" : "neon"});
-// Nova igra: sledece seme, tema, autopilot i brzina ostaju
-const novaIgra = (stanje) => ({...pocetnoStanje(stanje.seme + 1), tema: stanje.tema, autopilot: stanje.autopilot, brzina: stanje.brzina});
+const sledeciJezik = (stanje) => ({...stanje, jezik: stanje.jezik === "sr" ? "en" : "sr"});
+// Nova igra: sledece seme, tema, jezik, autopilot i brzina ostaju
+const novaIgra = (stanje) => ({...pocetnoStanje(stanje.seme + 1), tema: stanje.tema, jezik: stanje.jezik, autopilot: stanje.autopilot, brzina: stanje.brzina});
 // Brzina igre: puta faktor, izmedju 0.5 i 8
 const promeniBrzinu = (stanje, faktor) => ({...stanje, brzina: Math.min(8, Math.max(0.5, stanje.brzina * faktor))});
+// ---------- Jezici (tekstovi interfejsa; oba objekta imaju ista polja) ----------
+const JEZICI = {
+  sr: {poeni: "Poeni", talas: "Talas", zivot: "Život", seme: "Seme", brzina: "Brzina", autopilot: "AUTOPILOT",
+    tasteri: "WASD kretanje · miš nišan i pucanje · R premotaj · P autopilot · T tema · + − brzina · N nova igra · L jezik",
+    kraj: "Kraj — Enter za novu igru", telefon: "Igra se tastaturom i mišem — na telefonu gledaš autopilota",
+    nazad: "← Projekti", oznaka: "SR"},
+  en: {poeni: "Score", talas: "Wave", zivot: "Health", seme: "Seed", brzina: "Speed", autopilot: "AUTOPILOT",
+    tasteri: "WASD move · mouse aim and shoot · R rewind · P autopilot · T theme · + − speed · N new game · L language",
+    kraj: "Game over — Enter for a new game", telefon: "Played with keyboard and mouse — on a phone you watch the autopilot",
+    nazad: "← Projects", oznaka: "EN"},
+};
 // ---------- Teme ----------
 const krug = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
 const kvadrat = (ctx, x, y, r) => ctx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -363,6 +377,7 @@ const TEME = {
 const renderSystem = (stanje) => {
   const {svet} = stanje;
   const tema = TEME[stanje.tema];
+  const tekst = JEZICI[stanje.jezik];
   const ctx = document.getElementById("platno").getContext("2d");
   const sa = (oznaka) => svet.entiteti.filter((e) => e[oznaka]);
   const boja = (b) => { ctx.fillStyle = b; ctx.shadowColor = b; ctx.shadowBlur = tema.sjaj; };
@@ -437,7 +452,7 @@ const renderSystem = (stanje) => {
   if (svet.status === "kraj") {
     ctx.fillStyle = tema.igrac;
     ctx.font = "28px sans-serif";
-    ctx.fillText("Kraj — Enter za novu igru", SIRINA / 2, VISINA / 2 + 60);
+    ctx.fillText(tekst.kraj, SIRINA / 2, VISINA / 2 + 60);
   }
   // upisi podatke u traku iznad platna
   const igrac = sa("Player")[0];
@@ -449,11 +464,15 @@ const renderSystem = (stanje) => {
   el("brzina").textContent = stanje.brzina + "×";
   el("oznaka").hidden = !stanje.autopilot;
   el("igra").className = stanje.tema;
+  // svi tekstovi koji zavise od jezika
+  document.querySelectorAll("[data-tekst]").forEach((cvor) => { cvor.textContent = tekst[cvor.dataset.tekst]; });
+  document.documentElement.lang = stanje.jezik;
 };
 
 // ---------- Ljuska: osluskivaci i petlja ----------
 const pokreni = () => {
   let stanje = pocetnoStanje(Math.abs(Math.floor(Number(location.hash.slice(1)))) % 1000000 || 1 + Date.now() % 9999);   // seme iz adrese (Arena.html#4821, ceo broj 1-999999) ili sa sata; jedino mesto gde se cita sat
+  stanje = {...stanje, jezik: /^(sr|hr|bs)/.test(navigator.language) ? "sr" : "en"};   // jezik pregledaca, cita se jednom
   const platno = document.getElementById("platno");
   const mis = (d) => {
     if (d.buttons === 0) sirovo.misDole = false;   // dugme pušteno van prozora
@@ -467,11 +486,13 @@ const pokreni = () => {
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(d.code)) d.preventDefault();
     if (d.code === "KeyP" && !d.repeat) stanje = prebaciAutopilot(stanje);
     if (d.code === "KeyT" && !d.repeat) stanje = sledecaTema(stanje);
+    if (d.code === "KeyL" && !d.repeat) stanje = sledeciJezik(stanje);
     if ((d.key === "+" || d.code === "Equal" || d.code === "NumpadAdd") && !d.repeat) stanje = promeniBrzinu(stanje, 2);
     if ((d.key === "-" || d.code === "Minus" || d.code === "NumpadSubtract") && !d.repeat) stanje = promeniBrzinu(stanje, 0.5);
     if (d.code === "KeyN" && !d.repeat) stanje = novaIgra(stanje);
     if (d.code === "Enter" && stanje.svet.status === "kraj") stanje = novaIgra(stanje);
   });
+  document.getElementById("jezik").addEventListener("click", () => { stanje = sledeciJezik(stanje); });
   window.addEventListener("keyup", (d) => { sirovo.tasteri[d.code] = false; });
   platno.addEventListener("mousemove", mis);
   platno.addEventListener("mousedown", (d) => { mis(d); if (d.button === 0) sirovo.misDole = true; });
@@ -479,7 +500,6 @@ const pokreni = () => {
   window.addEventListener("blur", () => { sirovo.tasteri = {}; sirovo.misDole = false; });
   if (window.matchMedia("(pointer: coarse)").matches) {
     stanje = prebaciAutopilot(stanje);
-    document.getElementById("poruka").textContent = "Igra se tastaturom i mišem — na telefonu gledaš autopilota";
     document.getElementById("poruka").hidden = false;
   }
   let proslo = 0;
