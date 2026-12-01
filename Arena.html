@@ -216,6 +216,85 @@ const cleanupSystem = (svet) => {
   return {...svet, entiteti: zivi, poeni: svet.poeni + zarada, status: kraj ? "kraj" : svet.status};
 };
 
+// ---------- Protivnici ----------
+// Strategija: (protivnik, svet) -> {dx, dy, puca}; dx i dy su gotova brzina u px/frejm
+const juri = (e, svet) => {
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+  return {dx: u.x * 1.6, dy: u.y * 1.6, puca: false};
+};
+
+// Kruzi oko igraca na rastojanju od oko 220 px i puca
+const kruzi = (e, svet) => {
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+  const d = Math.hypot(igrac.Position.x - e.Position.x, igrac.Position.y - e.Position.y);
+  const k = (d - 220) / 100;
+  const v = smer(0, 0, -u.y + u.x * k, u.x + u.y * k);
+  return {dx: v.x * 2, dy: v.y * 2, puca: true};
+};
+
+// Obmotava strategiju: ranjen protivnik (hp / max ispod praga) bezi od igraca
+const beziKadJeRanjen = (strategija, prag = 0.4) => (e, svet) => {
+  if (e.Health.hp / e.Health.max >= prag) return strategija(e, svet);
+  const igrac = svet.entiteti.find((x) => x.Player);
+  const u = smer(igrac.Position.x, igrac.Position.y, e.Position.x, e.Position.y);
+  return {dx: u.x * 1.8, dy: u.y * 1.8, puca: false};
+};
+
+const TIPOVI = {
+  juri: {r: 14, hp: 2, mozak: juri},
+  kruzi: {r: 11, hp: 1, mozak: kruzi, pauza: 90},
+  plasljiv: {r: 12, hp: 3, mozak: beziKadJeRanjen(juri)},
+};
+
+const noviProtivnik = (id, tip, x, y) => {
+  const t = TIPOVI[tip];
+  return createEntity(id, {
+    Position: Position(x, y), Velocity: Velocity(0, 0), Collider: Collider(t.r),
+    Health: Health(t.hp), Enemy: Enemy(tip), Brain: Brain(t.mozak),
+    ...(t.pauza ? {Weapon: Weapon(t.pauza, t.pauza)} : {}),
+  });
+};
+
+// Svaki entitet sa Brain dobija brzinu iz strategije; strelci po potrebi ispaljuju metak
+const brainSystem = (svet) => {
+  const igrac = svet.entiteti.find((e) => e.Player);
+  if (!igrac) return svet;
+  const rezultat = svet.entiteti.reduce((s, e) => {
+    if (!e.Brain) return {...s, entiteti: [...s.entiteti, e]};
+    const odluka = e.Brain.strategija(e, svet);
+    const novi = {...e, Velocity: Velocity(odluka.dx, odluka.dy)};
+    const cilj = smer(e.Position.x, e.Position.y, igrac.Position.x, igrac.Position.y);
+    const pucaj = odluka.puca && e.Weapon && svet.frejm >= e.Weapon.spremno && (cilj.x !== 0 || cilj.y !== 0);
+    if (!pucaj) return {...s, entiteti: [...s.entiteti, novi]};
+    const metak = napraviMetak(svet.sledeciId + s.metci.length, e, cilj, "protivnik", 4, 150);
+    const prepunjen = {...novi, Weapon: Weapon(e.Weapon.pauza, svet.frejm + e.Weapon.pauza)};
+    return {entiteti: [...s.entiteti, prepunjen], metci: [...s.metci, metak]};
+  }, {entiteti: [], metci: []});
+  return {...svet, entiteti: [...rezultat.entiteti, ...rezultat.metci], sledeciId: svet.sledeciId + rezultat.metci.length};
+};
+
+// Kad nema protivnika, stvara novi talas na ivici arene (tri slucajna broja po protivniku: tip, ivica, polozaj)
+const waveSystem = (svet) => {
+  if (svet.status !== "igra" || svet.entiteti.some((e) => e.Enemy)) return svet;
+  const talas = svet.talas + 1;
+  const rezultat = Array.from({length: 2 + talas}).reduce((s, _, i) => {
+    const [a, seme1] = sledeci(s.seme);
+    const [b, seme2] = sledeci(seme1);
+    const [c, seme3] = sledeci(seme2);
+    const tip = a < 0.5 ? "juri" : a < 0.8 ? "kruzi" : "plasljiv";
+    const ivica = Math.floor(b * 4);   // 0 gore, 1 desno, 2 dole, 3 levo
+    const x = [c * SIRINA, SIRINA, c * SIRINA, 0][ivica];
+    const y = [0, c * VISINA, VISINA, c * VISINA][ivica];
+    return {seme: seme3, novi: [...s.novi, noviProtivnik(svet.sledeciId + i, tip, x, y)]};
+  }, {seme: svet.seme, novi: []});
+  return {...svet, entiteti: [...svet.entiteti, ...rezultat.novi], talas, seme: rezultat.seme, sledeciId: svet.sledeciId + rezultat.novi.length};
+};
+
+// Jedan korak igre: sistemi redom, pa sledeci frejm
+const korak = pipe(inputSystem, brainSystem, movementSystem, collisionSystem, cleanupSystem, waveSystem, (svet) => ({...svet, frejm: svet.frejm + 1}));
+
 const pokreni = () => {};
 
 if (!window.TESTIRANJE) pokreni();

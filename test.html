@@ -6,7 +6,7 @@ const test = (ime, f) => testovi.push([ime, f]);
 const jednako = (a, b, poruka = "") => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${poruka} očekivano ${JSON.stringify(b)}, dobijeno ${JSON.stringify(a)}`); };
 const tacno = (uslov, poruka = "uslov nije ispunjen") => { if (!uslov) throw new Error(poruka); };
 const pribliz = (a, b, eps = 1e-6) => tacno(Math.abs(a - b) < eps, `očekivano ≈${b}, dobijeno ${a}`);
-const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem";   // spisak imena koja testovi koriste, dopunjava se po zadacima
+const IMENA = "SIRINA, VISINA, Position, Velocity, Collider, Health, Weapon, Lifetime, Brain, Player, Enemy, Bullet, Particle, createEntity, pipe, naEntitetima, sledeci, smer, rastojanje2, pocetniSvet, sirovo, komandeSaTastature, napraviMetak, inputSystem, movementSystem, sudaraju, collisionSystem, POENI, cleanupSystem, juri, kruzi, beziKadJeRanjen, TIPOVI, noviProtivnik, brainSystem, waveSystem, korak";   // spisak imena koja testovi koriste, dopunjava se po zadacima
 fetch("Arena.html").then(r => r.text()).then(html => {
   const kod = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const A = new Function(`${kod}; return {${IMENA}};`)();
@@ -61,5 +61,32 @@ const definisiTestove = (A) => {
   test("ciscenje: istekao metak nestaje", () => { const m = {...metak(3, 1, 1), Lifetime: A.Lifetime(1, 70)}; jednako(A.cleanupSystem(sa(m)).entiteti.length, 1); });
   test("ciscenje: trajanje se smanjuje", () => jednako(A.cleanupSystem(sa(metak(3, 1, 1))).entiteti[1].Lifetime.preostalo, 69));
   test("ciscenje: mrtav igrac znaci kraj, igrac ostaje", () => { const s0 = A.pocetniSvet(); const s = A.cleanupSystem({...s0, entiteti: [{...s0.entiteti[0], Health: A.Health(0, 5)}]}); jednako(s.status, "kraj"); jednako(s.entiteti.length, 1); });
+  test("juri ide ka igracu", () => { const r = A.juri(protivnik(2, 100, 300), A.pocetniSvet()); pribliz(r.dx, 1.6); pribliz(r.dy, 0); });
+  test("juri na igracu: bez NaN", () => jednako(A.juri(protivnik(2, 400, 300), A.pocetniSvet()), {dx: 0, dy: 0, puca: false}));
+  test("kruzi na zeljenom rastojanju ide po tangenti", () => { const r = A.kruzi(protivnik(2, 180, 300), A.pocetniSvet()); pribliz(r.dx, 0); pribliz(Math.abs(r.dy), 2); tacno(r.puca); });
+  test("kruzi predaleko: prilazi", () => tacno(A.kruzi(protivnik(2, 0, 300), A.pocetniSvet()).dx > 0));
+  test("beziKadJeRanjen: zdrav radi kao obmotana strategija", () => jednako(A.beziKadJeRanjen(A.juri)(protivnik(2, 100, 300, "plasljiv", 3), A.pocetniSvet()), A.juri(protivnik(2, 100, 300), A.pocetniSvet())));
+  test("beziKadJeRanjen: ranjen bezi", () => { const e = {...protivnik(2, 100, 300), Health: A.Health(1, 3)}; pribliz(A.beziKadJeRanjen(A.juri)(e, A.pocetniSvet()).dx, -1.8); });
+  test("mozak postavlja brzinu", () => { const s = A.brainSystem(sa(A.noviProtivnik(2, "juri", 100, 300))); pribliz(s.entiteti[1].Velocity.dx, 1.6); });
+  test("mozak: kruzi puca tek posle pauze", () => {
+    const s = sa(A.noviProtivnik(2, "kruzi", 180, 300));
+    jednako(A.brainSystem(s).entiteti.filter(e => e.Bullet).length, 0);
+    const posle = A.brainSystem({...s, frejm: 90}); const m = posle.entiteti.find(e => e.Bullet);
+    jednako(m.Bullet.vlasnik, "protivnik"); pribliz(m.Velocity.dx, 4); jednako(posle.entiteti[1].Weapon.spremno, 180);
+  });
+  test("talas: prvi talas ima 3 protivnika na ivici", () => {
+    const s = A.waveSystem(A.pocetniSvet(5)); const p = s.entiteti.filter(e => e.Enemy);
+    jednako(s.talas, 1); jednako(p.length, 3); tacno(s.seme !== 5); jednako(s.sledeciId, 5);
+    tacno(p.every(e => [0, 800].includes(e.Position.x) || [0, 600].includes(e.Position.y)), "nije na ivici");
+  });
+  test("talas: isto seme, isti talas", () => jednako(JSON.stringify(A.waveSystem(A.pocetniSvet(5))), JSON.stringify(A.waveSystem(A.pocetniSvet(5)))));
+  test("talas: dok ima protivnika, nista", () => { const s = sa(protivnik(2, 1, 1)); tacno(A.waveSystem(s) === s); });
+  test("talas: posle kraja igre, nista", () => { const s = {...A.pocetniSvet(), status: "kraj"}; tacno(A.waveSystem(s) === s); });
+  test("korak: 300 frejmova bez NaN i bez izmene ulaza", () => {
+    const pocetak = A.pocetniSvet(3); const kopija = JSON.stringify(pocetak);
+    const kraj = Array.from({length: 300}).reduce((s) => A.korak({...s, komande: {dx: 1, dy: 0, puca: true, ciljX: 0, ciljY: 0}}), pocetak);
+    jednako(JSON.stringify(pocetak), kopija); jednako(kraj.frejm, 300);
+    tacno(kraj.entiteti.every(e => Number.isFinite(e.Position.x) && Number.isFinite(e.Position.y)), "NaN u poziciji");
+  });
 };
 </script>
