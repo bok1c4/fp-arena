@@ -40,7 +40,7 @@ Otvori `Arena.html` u pregledaču. Nije potreban server ni instalacija.
 
 ## Testovi
 
-Testovi su u `test.html` (65 testova, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
+Testovi su u `test.html` (69 testova, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File testovi.ps1
@@ -54,11 +54,11 @@ Sadržaj `snimci/test-log.txt`:
 
 ```
 Arena - testovi
-Vreme:   2026-12-01 20:54:24
+Vreme:   2026-12-01 21:00:51
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
-SVE PROLAZI (65)
+SVE PROLAZI (69)
 ✓ pipe primenjuje sleva nadesno
 ✓ pipe bez funkcija vraća ulaz
 ✓ sledeci je deterministican
@@ -86,6 +86,7 @@ SVE PROLAZI (65)
 ✓ sudar: dodir sa protivnikom
 ✓ sudar: bez dodira nista se ne menja
 ✓ ciscenje: mrtav protivnik donosi poene
+✓ ciscenje: nepoznat tip ne kvari poene
 ✓ ciscenje: istekao metak nestaje
 ✓ ciscenje: trajanje se smanjuje
 ✓ ciscenje: mrtav igrac znaci kraj, igrac ostaje
@@ -103,6 +104,7 @@ SVE PROLAZI (65)
 ✓ talas: isto seme, isti talas
 ✓ talas: dok ima protivnika, nista
 ✓ talas: posle kraja igre, nista
+✓ talas: protivnik ne nastaje uz igraca
 ✓ autopilot: nisani najblizeg
 ✓ autopilot: bezi od bliskog protivnika
 ✓ autopilot: dalek protivnik ga ne pomera
@@ -111,6 +113,7 @@ SVE PROLAZI (65)
 ✓ autopilot: iz ugla se vraca ka centru
 ✓ autopilot: nisani ispred pokretne mete
 ✓ autopilot: nisani ispred mete i po y
+✓ autopilot: nisan ostaje u areni kad je meta uz zid
 ✓ korak: 300 frejmova bez NaN i bez izmene ulaza
 ✓ okvir: napreduje i pamti istoriju
 ✓ okvir: R vraca tacno prethodni svet
@@ -122,16 +125,17 @@ SVE PROLAZI (65)
 ✓ prekidaci
 ✓ novaIgra cuva temu i autopilot
 ✓ novaIgra: sledece seme, ista brzina
+✓ seme: susedna semena daju razlicite igre
 ✓ promeniBrzinu: duplo, pola i granice
 ✓ teme imaju ista polja
 
-Rezultat: SVE PROLAZI (65)
+Rezultat: SVE PROLAZI (69)
 ```
 
 ## Struktura
 
 - `Arena.html` — cela igra: komponente, sistemi, render, ljuska sa događajima.
-- `test.html` — 65 testova koji učitavaju `Arena.html`.
+- `test.html` — 69 testova koji učitavaju `Arena.html`.
 - `testovi.ps1` — pokretanje testova iz terminala (headless Chrome).
 - `ODBRANA.md` — pregled koda za odbranu: gde je šta i kako se menja.
 - `DIZAJN.md` — dizajn projekta: odluke i izgled.

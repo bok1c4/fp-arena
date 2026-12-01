@@ -1,6 +1,6 @@
 # Arena — priprema za odbranu
 
-Ovaj list je moj spisak za odbranu. Brojevi linija važe za `Arena.html` kakav je u poslednjem commit-u (495 linija); ako se fajl menja, proveri ih ponovo sa `grep -n`. Ovo nije zvanični ključ odgovora: to je moje razumevanje sopstvenog koda, profesor ga nije proveravao.
+Ovaj list je moj spisak za odbranu. Brojevi linija važe za `Arena.html` kakav je u poslednjem commit-u (500 linija); ako se fajl menja, proveri ih ponovo sa `grep -n`. Ovo nije zvanični ključ odgovora: to je moje razumevanje sopstvenog koda, profesor ga nije proveravao.
 
 Na odbrani se traži tri stvari: da objasnim kod, da odgovorim na teoriju i da uživo napravim izmenu. Zato su ovde tri dela, a posle njih još kontrole sa uputstvom kako pokazati autopilota i prolaz red po red kroz najteža mesta.
 
@@ -10,22 +10,22 @@ Na odbrani se traži tri stvari: da objasnim kod, da odgovorim na teoriju i da u
 
 | Zahtev | Gde u kodu | Kako to pokazati |
 |---|---|---|
-| Sistem za korisnički interfejs | `komandeSaTastature (linija 114)` pretvara sirovo stanje tastera i miša (`sirovo (linija 111)`) u komande; `inputSystem (linija 136)` komande pretvara u brzinu igrača i novi metak. Osluškivači su u `pokreni (linija 452)`. | „Osluškivači samo upisuju u objekat `sirovo`; `komandeSaTastature` je čista funkcija koja od njega pravi komande, a `inputSystem` ne zna da li komande dolaze sa tastature ili od autopilota.” |
-| Sistem za iscrtavanje | `renderSystem (linija 360)` | „To je jedini sistem koji ne vraća novi svet nego crta po platnu; sve boje i oblike čita iz teme, nema nijednog `if (tema === ...)`.” |
-| Sopstveni sistem 1: AI protivnika | `brainSystem (linija 266)`; strategije `juri (linija 225)`, `kruzi (linija 232)`, `beziKadJeRanjen (linija 243)` | „Svaki entitet koji ima `Brain` dobija brzinu iz svoje strategije; sistem ne zna koji je tip protivnika.” |
-| Autopilot (isti oblik komandi kao tastatura) | `komandeAutopilota (linija 310)`; nišan ispred mete u `trajanjeLeta (linija 325)` | „Autopilot ne puca tamo gde je protivnik nego tamo gde će biti: brzina mete puta vreme leta metka (rastojanje podeljeno sa `BRZINA_METKA (linija 57)`, brzinom metka); bez toga metak često promaši protivnika koji kruži, pa autopilot zapne u talasu sa strelcem.” |
-| Sopstveni sistem 2: kretanje | `movementSystem (linija 154)` | „Pozicija postaje pozicija plus brzina, a igrač i protivnici se ograničavaju na arenu.” |
-| Sopstveni sistem 3: sudari | `collisionSystem (linija 177)` | „Prvo izračunam listu pogodaka, pa je `reduce`-om sabiram u štetu po entitetu i tek onda pravim nove entitete.” |
-| Sopstveni sistem 4: čišćenje i poeni | `cleanupSystem (linija 212)` | „`filter` odvaja žive od mrtvih i isteklih, a `reduce` sabira poene za uklonjene protivnike.” |
-| Sopstveni sistem 5: talasi | `waveSystem (linija 289)` | „Kad nema protivnika, pravi novi talas, a nasumičnost troši samo iz `svet.seme`.” |
-| Kompozicija funkcija | `pipe (linija 76)`, `korak (linija 306)` | „`korak` je šest sistema složenih u jednu funkciju: izlaz jednog je ulaz sledećeg.” |
-| Imutabilnost | `naEntitetima (linija 79)`, `okvir (linija 335)`, istorija u `okvir (linija 340)`, kopija entiteta u `movementSystem (linija 159)` | „Nijedan objekat se ne menja u mestu: uvek pravim novi sa `{...}` ili `[...]`, zato mogu da čuvam stare svetove u istoriji i da ih vratim.” |
-| Funkcije višeg reda | `pipe (linija 76)` i `naEntitetima (linija 79)` primaju funkcije i vraćaju funkcije; `beziKadJeRanjen (linija 243)` obmotava strategiju; `Brain (linija 66)` čuva funkciju u komponenti, a `brainSystem` je poziva (`strategija (linija 281)`); `oblik (linija 399)` je funkcija iz teme | „Strategija protivnika i oblik iz teme su funkcije koje se prosleđuju kao podatak, a `beziKadJeRanjen(juri)` od jedne strategije pravi novu.” |
-| `map` | `naEntitetima (linija 79)` (koristi ga `movementSystem`), `azurirani (linija 194)` u `collisionSystem` | „`map` svaki entitet pretvara u novi entitet, a ceo svet ostaje nepromenjen.” |
-| `filter` | `zivi (linija 216)` u `cleanupSystem` | „`filter` zadržava samo entitete kojima nije isteklo trajanje i koji imaju život.” |
-| `reduce` | `pipe (linija 76)`; `steta (linija 192)` u `collisionSystem`; `zarada (linija 217)` u `cleanupSystem` | „`reduce` skuplja više vrednosti u jednu: listu pogodaka u štetu po entitetu, uklonjene protivnike u poene, listu funkcija u jednu funkciju.” |
+| Sistem za korisnički interfejs | `komandeSaTastature (linija 112)` pretvara sirovo stanje tastera i miša (`sirovo (linija 110)`) u komande; `inputSystem (linija 134)` komande pretvara u brzinu igrača i novi metak. Osluškivači su u `pokreni (linija 455)`; tasteri uz Ctrl, Meta ili Alt se ignorišu (to su prečice browsera), a kad miš javi da nijedno dugme nije pritisnuto, `misDole` se gasi (dugme je pušteno van prozora). | „Osluškivači samo upisuju u objekat `sirovo`; `komandeSaTastature` je čista funkcija koja od njega pravi komande, a `inputSystem` ne zna da li komande dolaze sa tastature ili od autopilota.” |
+| Sistem za iscrtavanje | `renderSystem (linija 363)` | „To je jedini sistem koji ne vraća novi svet nego crta po platnu; sve boje i oblike čita iz teme, nema nijednog `if (tema === ...)`.” |
+| Sopstveni sistem 1: AI protivnika | `brainSystem (linija 261)`; strategije `juri (linija 220)`, `kruzi (linija 227)`, `beziKadJeRanjen (linija 238)` | „Svaki entitet koji ima `Brain` dobija brzinu iz svoje strategije; sistem ne zna koji je tip protivnika.” |
+| Autopilot (isti oblik komandi kao tastatura) | `komandeAutopilota (linija 310)`; nišan ispred mete u `trajanjeLeta (linija 325)` | „Autopilot ne puca tamo gde je protivnik nego tamo gde će biti: brzina mete puta vreme leta metka (rastojanje podeljeno sa `BRZINA_METKA (linija 57)`, brzinom metka); bez toga metak često promaši protivnika koji kruži, pa autopilot zapne u talasu sa strelcem. Predviđena tačka se ograničava na arenu (`ogranici`, kao u `movementSystem`), da meta uz zid ne dobije nišan van arene.” |
+| Sopstveni sistem 2: kretanje | `movementSystem (linija 151)` | „Pozicija postaje pozicija plus brzina, a igrač i protivnici se ograničavaju na arenu.” |
+| Sopstveni sistem 3: sudari | `collisionSystem (linija 173)` | „Prvo izračunam listu pogodaka, pa je `reduce`-om sabiram u štetu po entitetu i tek onda pravim nove entitete.” |
+| Sopstveni sistem 4: čišćenje i poeni | `cleanupSystem (linija 207)` | „`filter` odvaja žive od mrtvih i isteklih, a `reduce` sabira poene za uklonjene protivnike.” |
+| Sopstveni sistem 5: talasi | `waveSystem (linija 285)` | „Kad nema protivnika, pravi novi talas, a nasumičnost troši samo iz `svet.seme`. Protivnik nastaje na ivici arene, najmanje 150 px (`RAZMAK_TALASA`) od igrača: ako bi izašao bliže, uzima se simetrična tačka kroz centar arene, koja je opet na ivici.” |
+| Kompozicija funkcija | `pipe (linija 75)`, `korak (linija 306)` | „`korak` je šest sistema složenih u jednu funkciju: izlaz jednog je ulaz sledećeg.” |
+| Imutabilnost | `naEntitetima (linija 77)`, `okvir (linija 337)`, istorija u `okvir (linija 343)`, kopija entiteta u `movementSystem (linija 156)` | „Nijedan objekat se ne menja u mestu: uvek pravim novi sa `{...}` ili `[...]`, zato mogu da čuvam stare svetove u istoriji i da ih vratim.” |
+| Funkcije višeg reda | `pipe (linija 75)` i `naEntitetima (linija 77)` primaju funkcije i vraćaju funkcije; `beziKadJeRanjen (linija 238)` obmotava strategiju; `Brain (linija 66)` čuva funkciju u komponenti, a `brainSystem` je poziva (`strategija (linija 276)`); `oblik (linija 402)` je funkcija iz teme | „Strategija protivnika i oblik iz teme su funkcije koje se prosleđuju kao podatak, a `beziKadJeRanjen(juri)` od jedne strategije pravi novu.” |
+| `map` | `naEntitetima (linija 77)` (koristi ga `movementSystem`), `azurirani (linija 190)` u `collisionSystem` | „`map` svaki entitet pretvara u novi entitet, a ceo svet ostaje nepromenjen.” |
+| `filter` | `zivi (linija 211)` u `cleanupSystem` | „`filter` zadržava samo entitete kojima nije isteklo trajanje i koji imaju život.” |
+| `reduce` | `pipe (linija 75)`; `steta (linija 188)` u `collisionSystem`; `zarada (linija 212)` u `cleanupSystem` | „`reduce` skuplja više vrednosti u jednu: listu pogodaka u štetu po entitetu, uklonjene protivnike u poene, listu funkcija u jednu funkciju.” |
 
-Jedino nečisto: objekat `sirovo (linija 111)`, dve promenljive `let` u `pokreni (linija 452)` (`let stanje`, linija 453, i `let proslo`, linija 480), `requestAnimationFrame` i `renderSystem`. Sve ostalo su čiste funkcije.
+Jedino nečisto: objekat `sirovo (linija 110)`, dve promenljive `let` u `pokreni (linija 455)` (`let stanje`, linija 456, i `let proslo`, linija 485), `requestAnimationFrame` i `renderSystem`. Sve ostalo su čiste funkcije.
 
 ---
 
@@ -36,14 +36,14 @@ Opšte pravilo: ne menjam objekat u mestu, ne uvodim `let`, ne koristim `push`. 
 ### 2.1 Novi tip protivnika (npr. „brzi”)
 
 Mesta (pet, redom po fajlu):
-- poeni u `POENI (linija 209)`,
-- strategija pored `kruzi (linija 232)` (iznad `TIPOVI (linija 250)`),
-- red u `TIPOVI (linija 250)`,
-- izbor tipa u `waveSystem (linija 296)`,
-- boja u obe teme u `TEME (linija 353)` (bez nje se crta bojom prethodnog entiteta).
+- poeni u `POENI (linija 205)`,
+- strategija pored `kruzi (linija 227)` (iznad `TIPOVI (linija 245)`),
+- red u `TIPOVI (linija 245)`,
+- izbor tipa u `waveSystem (linija 293)`,
+- boja u obe teme u `TEME (linija 356)` (bez nje se crta bojom prethodnog entiteta).
 
 Koraci:
-1. Dodaj poene u `POENI` (cleanupSystem čita `POENI[e.Enemy.tip]`, bez ovoga bi poeni bili `NaN`).
+1. Dodaj poene u `POENI` (`cleanupSystem` čita `POENI[e.Enemy.tip] || 0`: tip bez reda u `POENI` ne kvari rezultat, ali vredi 0 poena).
 2. Napiši strategiju `(e, svet) => {dx, dy, puca}`; `dx` i `dy` su gotova brzina u px po frejmu.
 3. Dodaj red u `TIPOVI`: poluprečnik `r`, život `hp`, `mozak`; za strelca još i `pauza`. Prethodni red (`plasljiv`) već ima zarez na kraju.
 4. U `waveSystem` proširi uslov za `tip`.
@@ -72,10 +72,10 @@ Pažnja: promena pragova u koraku 4 menja koji protivnici nastaju iz istog semen
 ### 2.2 Brže ili jače oružje
 
 Mesta:
-- brzina paljbe: `Weapon (linija 102)` u `pocetniSvet`, prvi broj je pauza u frejmovima (10 frejmova = 6 metaka u sekundi),
+- brzina paljbe: `Weapon (linija 101)` u `pocetniSvet`, prvi broj je pauza u frejmovima (10 frejmova = 6 metaka u sekundi),
 - brzina metka: konstanta `BRZINA_METKA (linija 57)` na vrhu fajla; to je jedno mesto, čitaju je i `inputSystem` i autopilot (nišan ispred mete), pa se ništa drugo ne menja,
-- domet metka: `napraviMetak (linija 144)` u `inputSystem`, poslednji broj (`70` trajanje u frejmovima),
-- jačina: `steta: 1` u `collisionSystem (linija 184)`, za metke igrača.
+- domet metka: `napraviMetak (linija 142)` u `inputSystem`, poslednji broj (`70` trajanje u frejmovima),
+- jačina: `steta: 1` u `collisionSystem (linija 180)`, za metke igrača.
 
 Koraci:
 1. Smanji pauzu za brže pucanje.
@@ -93,7 +93,7 @@ const metak = napraviMetak(svet.sledeciId, igrac, cilj, "igrac", BRZINA_METKA, 9
 ...metkiIgraca.flatMap((m) => protivnici.filter((p) => sudaraju(m, p)).map((p) => ({cilj: p.id, metak: m.id, steta: 2}))),
 ```
 
-Za protivnike je isto: `pauza` u `TIPOVI (linija 252)` i `napraviMetak (linija 278)` u `brainSystem`.
+Za protivnike je isto: `pauza` u `TIPOVI (linija 247)` i `napraviMetak (linija 273)` u `brainSystem`.
 
 Pažnja: `Weapon(5)` i `BRZINA_METKA = 14` obaraju „ulaz: pucanje stvara metak ka cilju” (očekuje `spremno` 10 i brzinu 9); `BRZINA_METKA = 14` obara i oba testa nišanjenja ispred mete („nisani ispred pokretne mete”, „nisani ispred mete i po y”), jer računaju vreme leta sa 9; `steta: 2` obara „sudar: metak igraca skida zivot protivniku” (očekuje da protivnik sa 2 života ostane sa 1). Promena trajanja metka ne obara nijedan test.
 
@@ -103,9 +103,9 @@ Ovo je najveća izmena; dira četiri mesta, ali svako je mali dodatak.
 
 Mesta:
 - nova komponenta uz ostale (iznad `createEntity (linija 73)`),
-- stvaranje paketa u `waveSystem (linija 289)` (poslednja linija sistema),
-- novi red u listi `pogoci` u `collisionSystem (linija 183)`, plus zaštita od preteranog života u `azurirani (linija 194)`,
-- crtanje u `renderSystem (linija 360)`, inače je paket nevidljiv.
+- stvaranje paketa u `waveSystem (linija 285)` (poslednja linija sistema),
+- novi red u listi `pogoci` u `collisionSystem (linija 179)`, plus zaštita od preteranog života u `azurirani (linija 190)`,
+- crtanje u `renderSystem (linija 363)`, inače je paket nevidljiv.
 
 Kako radi bez novog mehanizma: paket je entitet sa `Position`, `Collider` i `Lifetime`. Pogodak sa negativnom štetom igraču uvećava život, a `metak: k.id` troši paket jer `collisionSystem` svakom potrošenom entitetu postavlja `Lifetime(0)`, pa ga `cleanupSystem` obriše. Paket nema `Velocity`, pa se ne pomera. Stvara se van centra (200, 150), jer igrač počinje u centru i pokupio bi ga istog trena.
 
@@ -144,7 +144,7 @@ Pažnja: igrač pri skupljanju paketa dobija i rafal čestica, jer čestice nast
 
 ### 2.4 Poeni po tipu protivnika
 
-Mesto: `POENI (linija 209)` (tabela) i `zarada (linija 217)` u `cleanupSystem` (računanje).
+Mesto: `POENI (linija 205)` (tabela) i `zarada (linija 212)` u `cleanupSystem` (računanje).
 
 Koraci:
 1. Promeni brojeve u `POENI`.
@@ -161,7 +161,7 @@ Pažnja: obe varijante obaraju „ciscenje: mrtav protivnik donosi poene”: prv
 
 ### 2.5 Duže premotavanje
 
-Mesto: `ISTORIJA (linija 331)`, jedan broj. Koristi ga `okvir (linija 340)` u `.slice(-ISTORIJA)`.
+Mesto: `ISTORIJA (linija 333)`, jedan broj. Koristi ga `okvir (linija 343)` u `.slice(-ISTORIJA)`.
 
 Koraci:
 1. Promeni broj frejmova (60 frejmova je jedna sekunda).
@@ -176,7 +176,7 @@ Pažnja: pada „okvir: istorija ima gornju granicu” (posle 650 frejmova oček
 
 ### 2.6 Treća tema ili druga boja
 
-Mesta: `TEME (linija 353)` (nova tema ili boja), `sledecaTema (linija 345)` (prelazak na treću temu) i CSS klasa za traku iznad platna (za treću temu obavezna).
+Mesta: `TEME (linija 356)` (nova tema ili boja), `sledecaTema (linija 348)` (prelazak na treću temu) i CSS klasa za traku iznad platna (za treću temu obavezna).
 
 Koraci za drugu boju: promeni heksadecimalnu vrednost u `TEME.neon` ili `TEME.retro`, npr. `igrac`.
 
@@ -223,7 +223,7 @@ const frictionSystem = naEntitetima((e) => e.Particle ? {...e, Velocity: Velocit
 const korak = pipe(inputSystem, brainSystem, movementSystem, frictionSystem, collisionSystem, cleanupSystem, waveSystem, (svet) => ({...svet, frejm: svet.frejm + 1}));
 ```
 
-Pažnja: trenje na igraču ili protivnicima ne bi imalo efekta, jer `inputSystem (linija 139)` i `brainSystem (linija 282)` svaki frejm iznova postavljaju njihovu brzinu. Trenje se vidi na entitetima kojima brzina traje: čestice i metci. Ako me traže trenje na igraču, moram da promenim `inputSystem` tako da komande dodaju ubrzanje umesto da postavljaju brzinu. Ako uslov bude `e.Bullet` umesto `e.Particle`, usporavaju metci.
+Pažnja: trenje na igraču ili protivnicima ne bi imalo efekta, jer `inputSystem (linija 137)` i `brainSystem (linija 277)` svaki frejm iznova postavljaju njihovu brzinu. Trenje se vidi na entitetima kojima brzina traje: čestice i metci. Ako me traže trenje na igraču, moram da promenim `inputSystem` tako da komande dodaju ubrzanje umesto da postavljaju brzinu. Ako uslov bude `e.Bullet` umesto `e.Particle`, usporavaju metci.
 
 Pažnja: proverio sam, nijedan postojeći test ne pada (čestice ne učestvuju u sudarima ni u odlukama autopilota). Sa `e.Bullet` bi se menjalo kad metak stiže do cilja, pa mogu da se pomere autopilot testovi u `okvir`.
 
@@ -232,7 +232,7 @@ Pažnja: proverio sam, nijedan postojeći test ne pada (čestice ne učestvuju u
 ## 3. Teorijska pitanja
 
 **Zašto seme umesto `Math.random`?**
-`Math.random` je nečista funkcija: svaki poziv vraća drugi broj, pa isti ulaz ne daje isti izlaz. Zato sistem koji je koristi ne može da se testira niti da se premota. Umesto toga svet nosi `seme`, a `sledeci (linija 82)` vraća par `[broj, novoSeme]`. Novo seme se vraća u svet, pa je „slučajnost” samo još jedan podatak i `waveSystem` ostaje čist. Isto seme daje isti talas, što testovi koriste, a premotavanje vraća i seme, pa posle premotavanja dolazi isti tok događaja. Sa uključenim autopilotom je to potpuno tačno: premotam, pustim R i isti svet daje iste komande, pa se igra ponavlja potez po potez; sa tastaturom igrač može da odigra drugačije i promeni ishod.
+`Math.random` je nečista funkcija: svaki poziv vraća drugi broj, pa isti ulaz ne daje isti izlaz. Zato sistem koji je koristi ne može da se testira niti da se premota. Umesto toga svet nosi `seme`, a `sledeci (linija 79)` vraća par `[broj, novoSeme]`. `stanje.seme` je malo (1, 2, 3 …), pa ga `promesaj` pre pravljenja sveta razbacuje po celom opsegu; bez toga susedna semena (taster N) daju skoro isti prvi slučajan broj, pa i skoro iste talase. Novo seme se vraća u svet, pa je „slučajnost” samo još jedan podatak i `waveSystem` ostaje čist. Isto seme daje isti talas, što testovi koriste, a premotavanje vraća i seme, pa posle premotavanja dolazi isti tok događaja. Sa uključenim autopilotom je to potpuno tačno: premotam, pustim R i isti svet daje iste komande, pa se igra ponavlja potez po potez; sa tastaturom igrač može da odigra drugačije i promeni ishod.
 
 **Zašto imutabilnost nije skupa?**
 Spread `{...e, Position: ...}` kopira samo plitak omotač entiteta; sve komponente koje se ne menjaju (`Collider`, `Health`, `Enemy`, `Brain`) ostaju isti objekti na koje pokazuju i stari i novi entitet. Isto važi za niz `entiteti`: `map` pravi novi niz, ali entiteti koje funkcija vrati nepromenjene (`return e`) su isti objekti. Zajedničko je dakle ono što nijedan sistem nije taknuo (netaknute komponente i čitavi entiteti); entitet koji se kreće dobija novu `Position` svaki frejm, pa se on ne deli celim. Zato 600 svetova u istoriji nisu 600 punih kopija nego mnogo referenci na delimično zajedničke objekte. Zauzvrat dobijam premotavanje (stari svet je netaknut), lako testiranje i sigurnost da sistem ne može greškom da pokvari tuđe podatke.
@@ -244,19 +244,19 @@ Nečisto je samo ono što mora da dodirne spoljni svet: objekat `sirovo` koji pu
 Komponenta `Brain (linija 66)` čuva funkciju `(protivnik, svet) => {dx, dy, puca}`, pa `brainSystem` samo poziva `e.Brain.strategija(e, svet)` i ne zna koji je tip protivnika. Novo ponašanje je nova funkcija, bez novog `if` u sistemu. Ponašanja se mogu i slagati: `beziKadJeRanjen(juri)` je funkcija višeg reda koja prima strategiju i vraća novu koja beži kad je protivnik ranjen, a inače radi isto što i `juri`. Funkcija kao podatak zamenjuje `switch` po tipu i nasleđivanje, kojih u funkcionalnom stilu nema.
 
 **Šta je ECS i kako se slika na ovaj fajl?**
-ECS (entity-component-system) deli igru na tri vrste stvari. Entitet je samo identifikator sa skupom komponenti: ovde običan objekat koji pravi `createEntity (linija 73)`, npr. `{id, Position, Velocity, Health, Player}`. Komponenta je čist podatak bez ponašanja, ovde fabrika kao `Position (linija 60)`; jedini namerni izuzetak je `Brain`, koja drži funkciju (strategiju); oznake poput `Player` i `Enemy` su prazni ili skoro prazni objekti koji služe samo za filtriranje. Sistem je funkcija koja obrađuje entitete koji imaju komponente koje su joj potrebne, ovde `svet => svet`, npr. `movementSystem (linija 154)` dira samo entitete sa `Position` i `Velocity`. Ponašanje nastaje kombinovanjem komponenti, ne nasleđivanjem: igrač i protivnik dele `Health` i `Collider`, pa ih `collisionSystem` obrađuje isto.
+ECS (entity-component-system) deli igru na tri vrste stvari. Entitet je samo identifikator sa skupom komponenti: ovde običan objekat koji pravi `createEntity (linija 73)`, npr. `{id, Position, Velocity, Health, Player}`. Komponenta je čist podatak bez ponašanja, ovde fabrika kao `Position (linija 60)`; jedini namerni izuzetak je `Brain`, koja drži funkciju (strategiju); oznake poput `Player` i `Enemy` su prazni ili skoro prazni objekti koji služe samo za filtriranje. Sistem je funkcija koja obrađuje entitete koji imaju komponente koje su joj potrebne, ovde `svet => svet`, npr. `movementSystem (linija 151)` dira samo entitete sa `Position` i `Velocity`. Ponašanje nastaje kombinovanjem komponenti, ne nasleđivanjem: igrač i protivnik dele `Health` i `Collider`, pa ih `collisionSystem` obrađuje isto.
 
 **Šta radi `pipe` i zašto `reduce`?**
-`pipe (linija 76)` prima listu funkcija i vraća funkciju koja ih primenjuje redom sleva nadesno: izlaz jedne je ulaz sledeće. `reduce` je tu prirodan jer prolazi kroz listu i nosi akumuliranu vrednost: početna vrednost je ulaz `x`, a svaki korak primenjuje sledeću funkciju na ono što je do sada dobijeno. `korak (linija 306)` je zato isto što i `inputSystem` pa `brainSystem` pa dalje, napisano kao jedna kompozicija. Novi sistem se dodaje tako što se doda jedno ime u `pipe`.
+`pipe (linija 75)` prima listu funkcija i vraća funkciju koja ih primenjuje redom sleva nadesno: izlaz jedne je ulaz sledeće. `reduce` je tu prirodan jer prolazi kroz listu i nosi akumuliranu vrednost: početna vrednost je ulaz `x`, a svaki korak primenjuje sledeću funkciju na ono što je do sada dobijeno. `korak (linija 306)` je zato isto što i `inputSystem` pa `brainSystem` pa dalje, napisano kao jedna kompozicija. Novi sistem se dodaje tako što se doda jedno ime u `pipe`.
 
 **Zašto je `okvir` čist i šta se time dobija?**
-`okvir (linija 335)` prima staro stanje i sirovi ulaz i vraća novo stanje; ne menja ništa i ne dodiruje browser (ulaz mu stiže kao argument). Zato se testira običnim pozivom i poređenjem rezultata, bez prozora i bez tastature: test sam sastavi `sirovo` i stanje. Zato je moguće i premotavanje: stari svet je i dalje čitav i netaknut, pa `okvir` samo uzme poslednji iz istorije kad je pritisnut R. Autopilot se uklapa na isti način: samo bira odakle dolaze komande, a `komandeAutopilota (linija 310)` je takođe čista (nišani ispred pokretne mete, pa test može da proveri tačku nišanjenja običnim pozivom).
+`okvir (linija 337)` prima staro stanje i sirovi ulaz i vraća novo stanje; ne menja ništa i ne dodiruje browser (ulaz mu stiže kao argument). Zato se testira običnim pozivom i poređenjem rezultata, bez prozora i bez tastature: test sam sastavi `sirovo` i stanje. Zato je moguće i premotavanje: stari svet je i dalje čitav i netaknut, pa `okvir` samo uzme poslednji iz istorije kad je pritisnut R (ako je istorija prazna, samo postavi `premotava: true` i svet miruje). Autopilot se uklapa na isti način: samo bira odakle dolaze komande, a `komandeAutopilota (linija 310)` je takođe čista (nišani ispred pokretne mete, pa test može da proveri tačku nišanjenja običnim pozivom).
 
 **Zašto petlja radi tačno 60 koraka u sekundi, a ne jedan korak po frejmu?**
-`requestAnimationFrame` zove petlju onoliko puta koliko monitor osvežava sliku: 60, 120 ili 144 puta u sekundi. Kad bi se po pozivu radio jedan korak, igra bi na brzom monitoru bila dvostruko brža. Zato `petlja (linija 481)` iz vremena `sada` računa koliko je koraka dospelo (`TRAJANJE_KORAKA (linija 332)` = 1000/60 ms, podeljeno sa `stanje.brzina`) i pravi ih `while` petljom, pa tek onda crta. Posle duže pauze (drugi tab, više od 250 ms) vreme se resetuje da igra ne bi nadoknađivala stotine koraka. Posledica je da se brojevi u igri (pauza oružja, trajanje metka, 600 frejmova istorije) uvek mere u koracima pri 60 u sekundi pri brzini 1×, na svakom računaru isto.
+`requestAnimationFrame` zove petlju onoliko puta koliko monitor osvežava sliku: 60, 120 ili 144 puta u sekundi. Kad bi se po pozivu radio jedan korak, igra bi na brzom monitoru bila dvostruko brža. Zato `petlja (linija 486)` iz vremena `sada` računa koliko je koraka dospelo (`TRAJANJE_KORAKA (linija 334)` = 1000/60 ms, podeljeno sa `stanje.brzina`) i pravi ih `while` petljom, pa tek onda crta. Posle duže pauze (drugi tab, više od 250 ms) vreme se resetuje da igra ne bi nadoknađivala stotine koraka. Posledica je da se brojevi u igri (pauza oružja, trajanje metka, 600 frejmova istorije) uvek mere u koracima pri 60 u sekundi pri brzini 1×, na svakom računaru isto.
 
 **Zašto testovi traže http i kako se pokreću?**
-`test.html` učitava `Arena.html` preko `fetch`, a browser ne dozvoljava `fetch` za fajlove sa `file://` adrese (bezbednosno ograničenje), pa stranica mora da se otvori preko lokalnog servera. Iz korena arhive (`Sve`) pokrenem `python -m http.server 8765`, pa u browseru otvorim `http://localhost:8765/funkcionalno%20programiranjee/FP/Projekat/test.html`. Stranica ispisuje `SVE PROLAZI (65)` ili spisak testova koji padaju. Testovi postavljaju `window.TESTIRANJE = true`, zato `Arena.html` ne pokreće igru (`if (!window.TESTIRANJE) pokreni();`, poslednja linija skripte), nego samo definiše funkcije.
+`test.html` učitava `Arena.html` preko `fetch`, a browser ne dozvoljava `fetch` za fajlove sa `file://` adrese (bezbednosno ograničenje), pa stranica mora da se otvori preko lokalnog servera. Iz korena arhive (`Sve`) pokrenem `python -m http.server 8765`, pa u browseru otvorim `http://localhost:8765/funkcionalno%20programiranjee/FP/Projekat/test.html`. Stranica ispisuje `SVE PROLAZI (69)` ili spisak testova koji padaju. Testovi postavljaju `window.TESTIRANJE = true`, zato `Arena.html` ne pokreće igru (`if (!window.TESTIRANJE) pokreni();`, poslednja linija skripte), nego samo definiše funkcije.
 
 ---
 
@@ -264,12 +264,12 @@ ECS (entity-component-system) deli igru na tri vrste stvari. Entitet je samo ide
 
 | Taster | Šta radi | Šta time pokazujem |
 |---|---|---|
-| WASD, miš | kretanje, nišan i pucanje | ulaz: `komandeSaTastature (linija 114)` |
-| R | premotavanje | stari svetovi u istoriji su netaknuti (`okvir (linija 335)`) |
+| WASD, miš | kretanje, nišan i pucanje | ulaz: `komandeSaTastature (linija 112)` |
+| R | premotavanje | stari svetovi u istoriji su netaknuti (`okvir (linija 337)`); sa praznom istorijom R ne radi ništa, svet miruje (nema treperenja između dva frejma) |
 | P | autopilot | komande dolaze iz `komandeAutopilota (linija 310)` umesto sa tastature |
-| T | tema | sve boje i oblici su podaci u `TEME (linija 353)` |
-| + / − | brzina igre 0.5×–8× | `promeniBrzinu (linija 349)`: pomnoži sa 2 ili 0.5, ograniči na [0.5, 8]; petlja deli vreme koraka sa `stanje.brzina` (`petlja (linija 481)`). Logika igre ne zna za brzinu: isti čist `okvir`, samo se zove češće. |
-| N | nova igra sa sledećim semenom | `novaIgra (linija 347)`: `stanje.seme` je 1, 2, 3 … Isto seme uvek daje istu igru (isti talasi), drugo seme daje druge talase. Tema, autopilot i brzina ostaju. |
+| T | tema | sve boje i oblici su podaci u `TEME (linija 356)` |
+| + / − | brzina igre 0.5×–8× | `promeniBrzinu (linija 352)`: pomnoži sa 2 ili 0.5, ograniči na [0.5, 8]; petlja deli vreme koraka sa `stanje.brzina` (`petlja (linija 486)`). Logika igre ne zna za brzinu: isti čist `okvir`, samo se zove češće. |
+| N | nova igra sa sledećim semenom | `novaIgra (linija 350)`: `stanje.seme` je 1, 2, 3 …, a `promesaj` ga razbacuje, pa susedna semena daju vidno različite talase. Isto seme uvek daje istu igru, drugo seme daje druge talase. Tema, autopilot i brzina ostaju. |
 | Enter | nova igra posle kraja | isto kao N, samo kad je igra završena |
 
 Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra sama i brzo; pritisnem N da vidim drugo seme (drugačiji talasi, isti autopilot); pa R da premotam i pokažem da je prošlost samo niz sačuvanih svetova. Pošto autopilot nema slučajnosti (isti svet daje iste komande), posle premotavanja i puštanja R igra ponovo ide istim potezima.
@@ -278,37 +278,37 @@ Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra s
 
 ## Najteža mesta, red po red
 
-**`brainSystem (linija 266)`**: tri koraka, filter, map, map.
-1. Linija 267 i 268: nađem igrača; ako ga nema, svet ostaje isti.
-2. `kaIgracu (linija 269)`: jedinični vektor od protivnika ka igraču (nula-vektor ako su na istom mestu).
-3. `mozeDaPuca (linija 271)`: pet uslova spojenih sa `&&`, svaki u svojoj liniji (272 do 276), redom: ima `Brain`, ima `Weapon`, pauza je prošla (`svet.frejm >= spremno`), strategija kaže `puca`, i smer nije nula-vektor. `&&` staje na prvom uslovu koji ne važi, pa se strategija pita tek kad entitet ima spremno oružje.
-4. `strelci (linija 277)`: `filter` ostavi samo one koji u ovom frejmu pucaju.
-5. `metci (linija 278)`: `map` od svakog strelca pravi metak; `id` je `sledeciId + i`, pa su svi različiti.
-6. `entiteti (linija 279)`: `map` svakom protivniku postavi novu brzinu iz strategije; ako je u `strelci`, dobije i novo `Weapon` sa `spremno = frejm + pauza`. Strategija se zove najviše dvaput (u `mozeDaPuca` i ovde): `mozeDaPuca` staje na prvom uslovu koji ne važi, pa je pita samo za entitet sa spremnim oružjem; dvaput je bezbedno jer je čista.
+**`brainSystem (linija 261)`**: tri koraka, filter, map, map.
+1. Linija 262 i 263: nađem igrača; ako ga nema, svet ostaje isti.
+2. `kaIgracu (linija 264)`: jedinični vektor od protivnika ka igraču (nula-vektor ako su na istom mestu).
+3. `mozeDaPuca (linija 266)`: pet uslova spojenih sa `&&`, svaki u svojoj liniji (267 do 271), redom: ima `Brain`, ima `Weapon`, pauza je prošla (`svet.frejm >= spremno`), strategija kaže `puca`, i smer nije nula-vektor. `&&` staje na prvom uslovu koji ne važi, pa se strategija pita tek kad entitet ima spremno oružje.
+4. `strelci (linija 272)`: `filter` ostavi samo one koji u ovom frejmu pucaju.
+5. `metci (linija 273)`: `map` od svakog strelca pravi metak; `id` je `sledeciId + i`, pa su svi različiti.
+6. `entiteti (linija 274)`: `map` svakom protivniku postavi novu brzinu iz strategije; ako je u `strelci`, dobije i novo `Weapon` sa `spremno = frejm + pauza`. Strategija se zove najviše dvaput (u `mozeDaPuca` i ovde): `mozeDaPuca` staje na prvom uslovu koji ne važi, pa je pita samo za entitet sa spremnim oružjem; dvaput je bezbedno jer je čista.
 7. Poslednja linija: stari entiteti sa novim brzinama plus metci, a `sledeciId` poraste za broj metaka.
 
-**Rafal čestica u `collisionSystem (linija 177)`**: `rafal (linija 201)` je `reduce`, a ne `map`, jer svaki slučajan broj traži seme iz prethodnog poziva. `sledeci(s.seme)` vraća `[broj, novoSeme]`; akumulator `{seme, cestice}` nosi trenutno seme kroz korake, a `map` bi svakom koraku dao isto početno seme (sve čestice iste brzine). Početna vrednost je `svet.seme`, a na kraju se `rafal.seme` vraća u svet. Isto tako `id` čestice je `sledeciId + s.cestice.length`, što zavisi od toga koliko ih je već napravljeno.
+**Rafal čestica u `collisionSystem (linija 173)`**: `rafal (linija 197)` je `reduce`, a ne `map`, jer svaki slučajan broj traži seme iz prethodnog poziva. `sledeci(s.seme)` vraća `[broj, novoSeme]`; akumulator `{seme, cestice}` nosi trenutno seme kroz korake, a `map` bi svakom koraku dao isto početno seme (sve čestice iste brzine). Početna vrednost je `svet.seme`, a na kraju se `rafal.seme` vraća u svet. Isto tako `id` čestice je `sledeciId + s.cestice.length`, što zavisi od toga koliko ih je već napravljeno.
 
-**`kruzi (linija 232)`**: `u` je smer ka igraču (linija 234), `d` rastojanje (235), `k = (d - 220) / 100` je odstupanje od željenih 220 px (236). Tangenta na krug oko igrača je `(-u.y, u.x)`, a `u * k` je radijalna ispravka: predaleko (k > 0) vuče ka igraču, preblizu (k < 0) odgurne. Zbir se normalizuje sa `smer` (238) i množi sa 2 (239). Na tačno 220 px je `k = 0`, pa ide čista tangenta; zato ga test „kruzi na zeljenom rastojanju ide po tangenti” proverava.
+**`kruzi (linija 227)`**: `u` je smer ka igraču (linija 229), `d` rastojanje (230), `k = (d - 220) / 100` je odstupanje od željenih 220 px (231). Tangenta na krug oko igrača je `(-u.y, u.x)`, a `u * k` je radijalna ispravka: predaleko (k > 0) vuče ka igraču, preblizu (k < 0) odgurne. Zbir se normalizuje sa `smer` (233) i množi sa 2 (234). Na tačno 220 px je `k = 0`, pa ide čista tangenta; zato ga test „kruzi na zeljenom rastojanju ide po tangenti” proverava.
 
-**`sledeci (linija 82)`**: linearni kongruentni generator, `novoSeme = (seme * 1664525 + 1013904223) % 2^32`. Seme je uvek manje od 2^32, a 1664525 je manje od 2^21, pa je proizvod manji od 2^53, najvećeg celog broja koji se u `double` čuva tačno; zato je množenje tačno i isti ulaz daje isti izlaz na svakom računaru. Broj u [0, 1) je `novoSeme / 2^32`.
+**`sledeci (linija 79)`**: linearni kongruentni generator, `novoSeme = (seme * 1664525 + 1013904223) % 2^32`. Seme je uvek manje od 2^32, a 1664525 je manje od 2^21, pa je proizvod manji od 2^53, najvećeg celog broja koji se u `double` čuva tačno; zato je množenje tačno i isti ulaz daje isti izlaz na svakom računaru. Broj u [0, 1) je `novoSeme / 2^32`.
 
 **Autopilot, `komandeAutopilota (linija 310)`**:
 - `meta (linija 316)`: `reduce` bira najbližeg protivnika (rastojanje bez korena).
 - `bliske (linija 318)`: pretnje bliže od 180 px (protivnici i njihovi metci).
 - `odbijanje (linija 321)`: vektor od pretnje ka igraču, podeljen rastojanjem na kvadrat (jače što je bliže); `kaCentru (linija 320)` je slabo privlačenje ka centru; `zbir (linija 322)` ih sabira.
 - `znak (linija 323)`: mrtva zona; ispod 0.0005 je nula, inače `Math.sign`, pa je kretanje 1, -1 ili 0, kao na tastaturi.
-- Nišan (linije 325 i 326): nišani se tamo gde će meta biti: `pozicija + brzina mete * vreme leta`, a vreme leta je rastojanje podeljeno brzinom metka (`BRZINA_METKA`).
+- Nišan (linije 325 do 328): nišani se tamo gde će meta biti: `pozicija + brzina mete * vreme leta`, a vreme leta je rastojanje podeljeno brzinom metka (`BRZINA_METKA`); tačka se ograničava funkcijom `ogranici`, kao kretanje protivnika.
 
 ---
 
 ## Poznata ograničenja
 
 - Ovo je moj projekat i nijedan odgovor u ovom dokumentu nije zvaničan ključ; proveri ga sa profesorovim primerom (`Vezbe9(FlappyBird).html`) ako se nešto ne slaže.
-- Učitavanje stranice uvek počinje od semena 1 (`pokreni (linija 452)`: `pocetnoStanje(1)`), pa je prvi talas uvek isti. Taster N ili Enter posle kraja daje seme 2, 3, … (`novaIgra (linija 347)`: `stanje.seme + 1`); to je seme igre, a ne seme sveta koje troše talasi i čestice. Isto seme uvek daje istu igru, a prikazano je u traci iznad platna.
+- Učitavanje stranice uvek počinje od semena 1 (`pokreni (linija 455)`: `pocetnoStanje(1)`), pa je prvi talas uvek isti. Taster N ili Enter posle kraja daje seme 2, 3, … (`novaIgra (linija 350)`: `stanje.seme + 1`); to je seme igre, a ne seme sveta koje troše talasi i čestice (seme sveta je `promesaj(seme)`, da susedna semena ne daju skoro iste talase). Isto seme uvek daje istu igru, a prikazano je u traci iznad platna.
 - Ograničenje veličine fajla `Arena.html` je 500 linija, po odluci korisnika (prvobitno 480).
-- Jedan metak koji istovremeno preklapa dva protivnika šteti obojici: `collisionSystem (linija 184)` pravi po jedan pogodak za svakog preklopljenog protivnika, a metak se troši jednom.
-- Protivnici nastaju na ivici arene (`waveSystem (linija 297)`: izbor ivice), pa se mogu pojaviti blizu igrača ako je i on uz ivicu; `movementSystem` ih odmah drži unutar arene.
+- Jedan metak koji istovremeno preklapa dva protivnika šteti obojici: `collisionSystem (linija 180)` pravi po jedan pogodak za svakog preklopljenog protivnika, a metak se troši jednom.
+- Protivnici nastaju na ivici arene (`waveSystem (linija 294)`: izbor ivice), ali nikad bliže od 150 px igraču: ako bi tačka bila bliže, uzima se simetrična tačka kroz centar arene (`RAZMAK_TALASA`); `movementSystem` ih odmah drži unutar arene.
 
 ---
 

@@ -61,6 +61,7 @@ const definisiTestove = (A) => {
   test("sudar: dodir sa protivnikom", () => { const s = A.collisionSystem(sa(protivnik(2, 405, 300))); jednako(igrac(s).Health.hp, 4); jednako(s.entiteti.find(e => e.id === 2).Health.hp, 0); });
   test("sudar: bez dodira nista se ne menja", () => { const s = sa(protivnik(2, 100, 100)); jednako(A.collisionSystem(s).entiteti, s.entiteti); });
   test("ciscenje: mrtav protivnik donosi poene", () => { const s = A.cleanupSystem(sa(protivnik(2, 1, 1, "kruzi", 0), protivnik(3, 9, 9, "juri", 1))); jednako(s.poeni, 20); jednako(s.entiteti.filter(e => e.Enemy).length, 1); });
+  test("ciscenje: nepoznat tip ne kvari poene", () => jednako(A.cleanupSystem(sa(protivnik(2, 1, 1, "nepoznat", 0))).poeni, 0));
   test("ciscenje: istekao metak nestaje", () => { const m = {...metak(3, 1, 1), Lifetime: A.Lifetime(1, 70)}; jednako(A.cleanupSystem(sa(m)).entiteti.length, 1); });
   test("ciscenje: trajanje se smanjuje", () => jednako(A.cleanupSystem(sa(metak(3, 1, 1))).entiteti[1].Lifetime.preostalo, 69));
   test("ciscenje: mrtav igrac znaci kraj, igrac ostaje", () => { const s0 = A.pocetniSvet(); const s = A.cleanupSystem({...s0, entiteti: [{...s0.entiteti[0], Health: A.Health(0, 5)}]}); jednako(s.status, "kraj"); jednako(s.entiteti.length, 1); });
@@ -87,6 +88,7 @@ const definisiTestove = (A) => {
   test("talas: isto seme, isti talas", () => jednako(JSON.stringify(A.waveSystem(A.pocetniSvet(5))), JSON.stringify(A.waveSystem(A.pocetniSvet(5)))));
   test("talas: dok ima protivnika, nista", () => { const s = sa(protivnik(2, 1, 1)); tacno(A.waveSystem(s) === s); });
   test("talas: posle kraja igre, nista", () => { const s = {...A.pocetniSvet(), status: "kraj"}; tacno(A.waveSystem(s) === s); });
+  test("talas: protivnik ne nastaje uz igraca", () => { const cisto = A.waveSystem(A.pocetniSvet(1)); const mesto = cisto.entiteti.find(e => e.Enemy).Position; const s0 = A.pocetniSvet(1); const uzZid = {...s0, entiteti: [{...s0.entiteti[0], Position: A.Position(mesto.x, mesto.y)}]}; const s = A.waveSystem(uzZid); const igr = s.entiteti.find(e => e.Player); tacno(s.entiteti.filter(e => e.Enemy).every(e => A.rastojanje2(e.Position, igr.Position) >= 150 ** 2), "protivnik je nastao uz igraca"); tacno(s.entiteti.filter(e => e.Enemy).every(e => [0, 800].includes(e.Position.x) || [0, 600].includes(e.Position.y)), "nije na ivici"); });
   test("autopilot: nisani najblizeg", () => { const k = A.komandeAutopilota(sa(protivnik(2, 700, 300), protivnik(3, 300, 300))); jednako([k.ciljX, k.ciljY, k.puca], [300, 300, true]); });
   test("autopilot: bezi od bliskog protivnika", () => jednako(A.komandeAutopilota(sa(protivnik(2, 340, 300))).dx, 1));
   test("autopilot: dalek protivnik ga ne pomera", () => { const k = A.komandeAutopilota(sa(protivnik(2, 50, 300))); jednako([k.dx, k.dy], [0, 0]); });
@@ -95,6 +97,7 @@ const definisiTestove = (A) => {
   test("autopilot: iz ugla se vraca ka centru", () => { const s0 = A.pocetniSvet(); const k = A.komandeAutopilota({...s0, entiteti: [{...s0.entiteti[0], Position: A.Position(20, 20)}]}); jednako([k.dx, k.dy], [1, 1]); });
   test("autopilot: nisani ispred pokretne mete", () => { const p = {...protivnik(2, 400, 120), Velocity: A.Velocity(2, 0)}; const k = A.komandeAutopilota(sa(p)); pribliz(k.ciljX, 440); pribliz(k.ciljY, 120); });
   test("autopilot: nisani ispred mete i po y", () => { const p = {...protivnik(2, 400, 120), Velocity: A.Velocity(0, 1.5)}; const k = A.komandeAutopilota(sa(p)); pribliz(k.ciljX, 400); pribliz(k.ciljY, 120 + 1.5 * 180 / 9); });
+  test("autopilot: nisan ostaje u areni kad je meta uz zid", () => { const p = {...protivnik(2, 780, 300), Velocity: A.Velocity(2, 0)}; const k = A.komandeAutopilota(sa(p)); jednako([k.ciljX, k.ciljY], [786, 300]); });
   test("korak: 300 frejmova bez NaN i bez izmene ulaza", () => {
     const pocetak = A.pocetniSvet(3); const kopija = JSON.stringify(pocetak);
     const kraj = Array.from({length: 300}).reduce((s) => A.korak({...s, komande: {dx: 1, dy: 0, puca: true, ciljX: 0, ciljY: 0}}), pocetak);
@@ -105,7 +108,7 @@ const definisiTestove = (A) => {
   const nFrejmova = (st, n, sir = mirno) => Array.from({length: n}).reduce((s) => A.okvir(s, sir), st);
   test("okvir: napreduje i pamti istoriju", () => { const s = nFrejmova(A.pocetnoStanje(), 3); jednako(s.svet.frejm, 3); jednako(s.istorija.length, 3); tacno(!s.premotava); });
   test("okvir: R vraca tacno prethodni svet", () => { const s2 = nFrejmova(A.pocetnoStanje(), 2); const s3 = A.okvir(s2, mirno); const nazad = A.okvir(s3, {...mirno, tasteri: {KeyR: true}}); tacno(nazad.svet === s2.svet, "nije isti objekat"); jednako(nazad.istorija.length, 2); tacno(nazad.premotava); });
-  test("okvir: R sa praznom istorijom ne radi nista stetno", () => { const s = A.okvir(A.pocetnoStanje(), {...mirno, tasteri: {KeyR: true}}); jednako(s.svet.frejm, 1); });
+  test("okvir: R sa praznom istorijom ne radi nista stetno", () => { const s = A.okvir(A.pocetnoStanje(), {...mirno, tasteri: {KeyR: true}}); jednako([s.svet.frejm, s.istorija.length, s.premotava], [0, 0, true]); });
   test("okvir: istorija ima gornju granicu", () => { const s0 = A.pocetnoStanje(); const besmrtan = {...s0, svet: A.naEntitetima(e => e.Player ? {...e, Health: A.Health(1e6)} : e)(s0.svet)}; jednako(nFrejmova(besmrtan, 650).istorija.length, 600); });
   test("okvir: posle kraja igra stoji, R je vraca", () => {
     const s0 = nFrejmova(A.pocetnoStanje(), 5); const kraj = {...s0, svet: {...s0.svet, status: "kraj"}};
@@ -115,8 +118,9 @@ const definisiTestove = (A) => {
   test("okvir: autopilot igra sam 600 frejmova i osvaja poene", () => { const s = nFrejmova({...A.pocetnoStanje(2), autopilot: true}, 600); tacno(s.svet.poeni > 0, "autopilot nema poene"); });
   test("okvir: autopilot zavrsava prvi talas", () => tacno(nFrejmova({...A.pocetnoStanje(1), autopilot: true}, 1200).svet.talas >= 2, "autopilot je ostao na prvom talasu"));
   test("prekidaci", () => { const s = A.pocetnoStanje(); jednako(A.prebaciAutopilot(s).autopilot, true); jednako(A.sledecaTema(s).tema, "retro"); jednako(A.sledecaTema(A.sledecaTema(s)).tema, "neon"); });
-  test("novaIgra cuva temu i autopilot", () => { const s = A.novaIgra({...nFrejmova(A.pocetnoStanje(), 10), tema: "retro", autopilot: true}); jednako([s.svet.frejm, s.istorija.length, s.tema, s.autopilot, s.svet.seme], [0, 0, "retro", true, 2]); });
-  test("novaIgra: sledece seme, ista brzina", () => { const s = A.novaIgra(A.novaIgra({...A.pocetnoStanje(), brzina: 4})); jednako([s.seme, s.svet.seme, s.brzina], [3, 3, 4]); });
+  test("novaIgra cuva temu i autopilot", () => { const s = A.novaIgra({...nFrejmova(A.pocetnoStanje(), 10), tema: "retro", autopilot: true}); jednako([s.svet.frejm, s.istorija.length, s.tema, s.autopilot, s.seme], [0, 0, "retro", true, 2]); });
+  test("novaIgra: sledece seme, ista brzina", () => { const s = A.novaIgra(A.novaIgra({...A.pocetnoStanje(), brzina: 4})); jednako([s.seme, s.brzina], [3, 4]); jednako(s.svet.seme, A.pocetnoStanje(3).svet.seme); });
+  test("seme: susedna semena daju razlicite igre", () => { const prvi = [1, 2, 3, 4, 5, 6].map(s => A.sledeci(A.pocetnoStanje(s).svet.seme)[0]); tacno(prvi.every((b, i) => i === 0 || Math.abs(b - prvi[i - 1]) > 0.05), "susedna semena daju skoro isti prvi broj"); const tipovi = [1, 2, 3, 4, 5, 6].map(s => A.okvir(A.pocetnoStanje(s), {tasteri: {}, misX: 400, misY: 300, misDole: false}).svet.entiteti.filter(e => e.Enemy).map(e => e.Enemy.tip).join(",")); tacno(new Set(tipovi).size > 1, "svih sest semena daje isti prvi talas"); });
   test("promeniBrzinu: duplo, pola i granice", () => { const s = A.pocetnoStanje(); jednako(A.promeniBrzinu(s, 2).brzina, 2); jednako(A.promeniBrzinu(s, 0.5).brzina, 0.5); jednako(A.promeniBrzinu({...s, brzina: 8}, 2).brzina, 8); jednako(A.promeniBrzinu({...s, brzina: 0.5}, 0.5).brzina, 0.5); });
   test("teme imaju ista polja", () => jednako(Object.keys(A.TEME.neon).sort(), Object.keys(A.TEME.retro).sort()));
 };
