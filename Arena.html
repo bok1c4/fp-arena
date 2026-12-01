@@ -453,7 +453,7 @@ const renderSystem = (stanje) => {
 
 // ---------- Ljuska: osluskivaci i petlja ----------
 const pokreni = () => {
-  let stanje = pocetnoStanje(Number(location.hash.slice(1)) || 1 + Date.now() % 9999);   // seme iz adrese (Arena.html#4821) ili sa sata; jedino mesto gde se čita sat
+  let stanje = pocetnoStanje(Math.abs(Math.floor(Number(location.hash.slice(1)))) % 1000000 || 1 + Date.now() % 9999);   // seme iz adrese (Arena.html#4821, ceo broj 1-999999) ili sa sata; jedino mesto gde se cita sat
   const platno = document.getElementById("platno");
   const mis = (d) => {
     if (d.buttons === 0) sirovo.misDole = false;   // dugme pušteno van prozora
@@ -475,7 +475,7 @@ const pokreni = () => {
   window.addEventListener("keyup", (d) => { sirovo.tasteri[d.code] = false; });
   platno.addEventListener("mousemove", mis);
   platno.addEventListener("mousedown", (d) => { mis(d); if (d.button === 0) sirovo.misDole = true; });
-  window.addEventListener("mouseup", () => { sirovo.misDole = false; });
+  window.addEventListener("mouseup", (d) => { if (d.button === 0) sirovo.misDole = false; });
   window.addEventListener("blur", () => { sirovo.tasteri = {}; sirovo.misDole = false; });
   if (window.matchMedia("(pointer: coarse)").matches) {
     stanje = prebaciAutopilot(stanje);

@@ -54,7 +54,7 @@ Sadržaj `snimci/test-log.txt`:
 
 ```
 Arena - testovi
-Vreme:   2026-12-01 21:17:18
+Vreme:   2026-12-01 21:20:05
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
