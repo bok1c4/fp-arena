@@ -21,7 +21,7 @@ Igranje: preuzmi `Arena.html` i otvori ga u pregledaču. (Demo preko GitHub Page
 | P | autopilot (igra sam) |
 | T | promena teme (Neon / Retro) |
 | + i − | brže / sporije |
-| N | nova igra |
+| N | nova igra (sledeće seme) |
 | Enter | nova igra posle kraja |
 
 ## Šta pokazuje
@@ -36,11 +36,11 @@ Igranje: preuzmi `Arena.html` i otvori ga u pregledaču. (Demo preko GitHub Page
 
 ## Pokretanje
 
-Otvori `Arena.html` u pregledaču. Nije potreban server ni instalacija.
+Otvori `Arena.html` u pregledaču. Nije potreban server ni instalacija. Svako učitavanje počinje od nasumičnog semena, prikazanog u traci iznad platna; da ponoviš istu igru, otvori `Arena.html#<seme>` (npr. `Arena.html#4821`).
 
 ## Testovi
 
-Testovi su u `test.html` (69 testova, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
+Testovi su u `test.html` (70 testova, učitava `Arena.html` i izvršava ih u pregledaču). Iz terminala ih pokreće Windows PowerShell skripta, uz Python 3 i Google Chrome:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File testovi.ps1
@@ -54,11 +54,11 @@ Sadržaj `snimci/test-log.txt`:
 
 ```
 Arena - testovi
-Vreme:   2026-12-01 21:00:51
+Vreme:   2026-12-01 21:17:18
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
-SVE PROLAZI (69)
+SVE PROLAZI (70)
 ✓ pipe primenjuje sleva nadesno
 ✓ pipe bez funkcija vraća ulaz
 ✓ sledeci je deterministican
@@ -122,6 +122,7 @@ SVE PROLAZI (69)
 ✓ okvir: posle kraja igra stoji, R je vraca
 ✓ okvir: autopilot igra sam 600 frejmova i osvaja poene
 ✓ okvir: autopilot zavrsava prvi talas
+✓ okvir: isto seme, ista igra; autopilot ne gleda tastaturu; premotavanje pa ponovo isto
 ✓ prekidaci
 ✓ novaIgra cuva temu i autopilot
 ✓ novaIgra: sledece seme, ista brzina
@@ -129,16 +130,16 @@ SVE PROLAZI (69)
 ✓ promeniBrzinu: duplo, pola i granice
 ✓ teme imaju ista polja
 
-Rezultat: SVE PROLAZI (69)
+Rezultat: SVE PROLAZI (70)
 ```
 
 ## Struktura
 
 - `Arena.html` — cela igra: komponente, sistemi, render, ljuska sa događajima.
-- `test.html` — 69 testova koji učitavaju `Arena.html`.
+- `test.html` — 70 testova koji učitavaju `Arena.html`.
 - `testovi.ps1` — pokretanje testova iz terminala (headless Chrome).
 - `ODBRANA.md` — pregled koda za odbranu: gde je šta i kako se menja.
 - `DIZAJN.md` — dizajn projekta: odluke i izgled.
 - `PLAN.md` — plan implementacije po zadacima.
 - `mockup-izgled.html` — varijante izgleda (Neon, Retro) iz kojih je izabran konačni.
-- `snimci/` — slike ekrana (`neon.jpg`, `retro.jpg`), snimak testova i log testova.
+- `snimci/` — slike ekrana (`neon.jpg`, `retro.jpg`), animirani demo (`demo.gif`), snimak testova (`testovi.png`) i log testova (`test-log.txt`).

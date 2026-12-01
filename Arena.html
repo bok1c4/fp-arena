@@ -317,7 +317,7 @@ const komandeAutopilota = (svet) => {
   const pretnje = [...protivnici, ...svet.entiteti.filter((e) => e.Bullet && e.Bullet.vlasnik === "protivnik")];
   const bliske = pretnje.filter((e) => od(e) > 0 && od(e) < 180 ** 2);
   // Zbir odbijanja (jace sto je pretnja bliza) plus slabo privlacenje ka centru
-  const kaCentru = {x: (centar.x - igrac.Position.x) * 0.00002, y: (centar.y - igrac.Position.y) * 0.00002};
+  const kaCentru = {x: (centar.x - igrac.Position.x) * 0.0001, y: (centar.y - igrac.Position.y) * 0.0001};
   const odbijanje = (e) => ({x: (igrac.Position.x - e.Position.x) / od(e), y: (igrac.Position.y - e.Position.y) / od(e)});
   const zbir = bliske.map(odbijanje).reduce((s, v) => ({x: s.x + v.x, y: s.y + v.y}), kaCentru);
   const znak = (v) => (Math.abs(v) > 0.0005 ? Math.sign(v) : 0);   // ispod 0.0005 je nula (mrtva zona)
@@ -453,7 +453,7 @@ const renderSystem = (stanje) => {
 
 // ---------- Ljuska: osluskivaci i petlja ----------
 const pokreni = () => {
-  let stanje = pocetnoStanje(1);
+  let stanje = pocetnoStanje(Number(location.hash.slice(1)) || 1 + Date.now() % 9999);   // seme iz adrese (Arena.html#4821) ili sa sata; jedino mesto gde se čita sat
   const platno = document.getElementById("platno");
   const mis = (d) => {
     if (d.buttons === 0) sirovo.misDole = false;   // dugme pušteno van prozora
@@ -467,14 +467,14 @@ const pokreni = () => {
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(d.code)) d.preventDefault();
     if (d.code === "KeyP" && !d.repeat) stanje = prebaciAutopilot(stanje);
     if (d.code === "KeyT" && !d.repeat) stanje = sledecaTema(stanje);
-    if ((d.code === "Equal" || d.code === "NumpadAdd") && !d.repeat) stanje = promeniBrzinu(stanje, 2);
-    if ((d.code === "Minus" || d.code === "NumpadSubtract") && !d.repeat) stanje = promeniBrzinu(stanje, 0.5);
+    if ((d.key === "+" || d.code === "Equal" || d.code === "NumpadAdd") && !d.repeat) stanje = promeniBrzinu(stanje, 2);
+    if ((d.key === "-" || d.code === "Minus" || d.code === "NumpadSubtract") && !d.repeat) stanje = promeniBrzinu(stanje, 0.5);
     if (d.code === "KeyN" && !d.repeat) stanje = novaIgra(stanje);
     if (d.code === "Enter" && stanje.svet.status === "kraj") stanje = novaIgra(stanje);
   });
   window.addEventListener("keyup", (d) => { sirovo.tasteri[d.code] = false; });
   platno.addEventListener("mousemove", mis);
-  platno.addEventListener("mousedown", (d) => { mis(d); sirovo.misDole = true; });
+  platno.addEventListener("mousedown", (d) => { mis(d); if (d.button === 0) sirovo.misDole = true; });
   window.addEventListener("mouseup", () => { sirovo.misDole = false; });
   window.addEventListener("blur", () => { sirovo.tasteri = {}; sirovo.misDole = false; });
   if (window.matchMedia("(pointer: coarse)").matches) {

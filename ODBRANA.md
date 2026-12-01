@@ -10,7 +10,7 @@ Na odbrani se traži tri stvari: da objasnim kod, da odgovorim na teoriju i da u
 
 | Zahtev | Gde u kodu | Kako to pokazati |
 |---|---|---|
-| Sistem za korisnički interfejs | `komandeSaTastature (linija 112)` pretvara sirovo stanje tastera i miša (`sirovo (linija 110)`) u komande; `inputSystem (linija 134)` komande pretvara u brzinu igrača i novi metak. Osluškivači su u `pokreni (linija 455)`; tasteri uz Ctrl, Meta ili Alt se ignorišu (to su prečice browsera), a kad miš javi da nijedno dugme nije pritisnuto, `misDole` se gasi (dugme je pušteno van prozora). | „Osluškivači samo upisuju u objekat `sirovo`; `komandeSaTastature` je čista funkcija koja od njega pravi komande, a `inputSystem` ne zna da li komande dolaze sa tastature ili od autopilota.” |
+| Sistem za korisnički interfejs | `komandeSaTastature (linija 112)` pretvara sirovo stanje tastera i miša (`sirovo (linija 110)`) u komande; `inputSystem (linija 134)` komande pretvara u brzinu igrača i novi metak. Osluškivači su u `pokreni (linija 455)`; tasteri uz Ctrl, Meta ili Alt se ignorišu (to su prečice browsera), a kad miš javi da nijedno dugme nije pritisnuto, `misDole` se gasi (dugme je pušteno van prozora). Puca samo levo dugme miša (`d.button === 0`), a tasteri + i − se prepoznaju po ukucanom znaku (`d.key`) i po fizičkom tasteru (`d.code`), jer je na srpskom rasporedu „−” na drugom fizičkom tasteru. | „Osluškivači samo upisuju u objekat `sirovo`; `komandeSaTastature` je čista funkcija koja od njega pravi komande, a `inputSystem` ne zna da li komande dolaze sa tastature ili od autopilota.” |
 | Sistem za iscrtavanje | `renderSystem (linija 363)` | „To je jedini sistem koji ne vraća novi svet nego crta po platnu; sve boje i oblike čita iz teme, nema nijednog `if (tema === ...)`.” |
 | Sopstveni sistem 1: AI protivnika | `brainSystem (linija 261)`; strategije `juri (linija 220)`, `kruzi (linija 227)`, `beziKadJeRanjen (linija 238)` | „Svaki entitet koji ima `Brain` dobija brzinu iz svoje strategije; sistem ne zna koji je tip protivnika.” |
 | Autopilot (isti oblik komandi kao tastatura) | `komandeAutopilota (linija 310)`; nišan ispred mete u `trajanjeLeta (linija 325)` | „Autopilot ne puca tamo gde je protivnik nego tamo gde će biti: brzina mete puta vreme leta metka (rastojanje podeljeno sa `BRZINA_METKA (linija 57)`, brzinom metka); bez toga metak često promaši protivnika koji kruži, pa autopilot zapne u talasu sa strelcem. Predviđena tačka se ograničava na arenu (`ogranici`, kao u `movementSystem`), da meta uz zid ne dobije nišan van arene.” |
@@ -25,7 +25,7 @@ Na odbrani se traži tri stvari: da objasnim kod, da odgovorim na teoriju i da u
 | `filter` | `zivi (linija 211)` u `cleanupSystem` | „`filter` zadržava samo entitete kojima nije isteklo trajanje i koji imaju život.” |
 | `reduce` | `pipe (linija 75)`; `steta (linija 188)` u `collisionSystem`; `zarada (linija 212)` u `cleanupSystem` | „`reduce` skuplja više vrednosti u jednu: listu pogodaka u štetu po entitetu, uklonjene protivnike u poene, listu funkcija u jednu funkciju.” |
 
-Jedino nečisto: objekat `sirovo (linija 110)`, dve promenljive `let` u `pokreni (linija 455)` (`let stanje`, linija 456, i `let proslo`, linija 485), `requestAnimationFrame` i `renderSystem`. Sve ostalo su čiste funkcije.
+Jedino nečisto: objekat `sirovo (linija 110)`, dve promenljive `let` u `pokreni (linija 455)` (`let stanje`, linija 456, i `let proslo`, linija 485), `requestAnimationFrame` i `renderSystem`. Sve ostalo su čiste funkcije. Jedini poziv sata (`Date.now`) je u liniji 456: `pokreni` ga čita tačno jednom, da izabere početno seme, osim ako adresa nosi seme (`Arena.html#4821`).
 
 ---
 
@@ -234,6 +234,9 @@ Pažnja: proverio sam, nijedan postojeći test ne pada (čestice ne učestvuju u
 **Zašto seme umesto `Math.random`?**
 `Math.random` je nečista funkcija: svaki poziv vraća drugi broj, pa isti ulaz ne daje isti izlaz. Zato sistem koji je koristi ne može da se testira niti da se premota. Umesto toga svet nosi `seme`, a `sledeci (linija 79)` vraća par `[broj, novoSeme]`. `stanje.seme` je malo (1, 2, 3 …), pa ga `promesaj` pre pravljenja sveta razbacuje po celom opsegu; bez toga susedna semena (taster N) daju skoro isti prvi slučajan broj, pa i skoro iste talase. Novo seme se vraća u svet, pa je „slučajnost” samo još jedan podatak i `waveSystem` ostaje čist. Isto seme daje isti talas, što testovi koriste, a premotavanje vraća i seme, pa posle premotavanja dolazi isti tok događaja. Sa uključenim autopilotom je to potpuno tačno: premotam, pustim R i isti svet daje iste komande, pa se igra ponavlja potez po potez; sa tastaturom igrač može da odigra drugačije i promeni ishod.
 
+**Zašto `pokreni` čita sat ako je logika čista?**
+`pokreni` poziva `Date.now` tačno jednom, da izabere početno seme (osim ako adresa nosi seme, npr. `Arena.html#4821`); zato svako učitavanje stranice daje drugu igru. To ne kvari čistoću jer je seme samo podatak koji se prosleđuje čistoj logici: ljuska je dozvoljeno nečisto mesto, a `okvir` i svi sistemi i dalje dobijaju seme kao argument. Isto seme daje istu igru, a traka iznad platna prikazuje seme, pa svaka partija može da se ponovi otvaranjem `Arena.html#<seme>`; premotavanje nije dirnuto jer vraća stari svet zajedno sa njegovim semenom.
+
 **Zašto imutabilnost nije skupa?**
 Spread `{...e, Position: ...}` kopira samo plitak omotač entiteta; sve komponente koje se ne menjaju (`Collider`, `Health`, `Enemy`, `Brain`) ostaju isti objekti na koje pokazuju i stari i novi entitet. Isto važi za niz `entiteti`: `map` pravi novi niz, ali entiteti koje funkcija vrati nepromenjene (`return e`) su isti objekti. Zajedničko je dakle ono što nijedan sistem nije taknuo (netaknute komponente i čitavi entiteti); entitet koji se kreće dobija novu `Position` svaki frejm, pa se on ne deli celim. Zato 600 svetova u istoriji nisu 600 punih kopija nego mnogo referenci na delimično zajedničke objekte. Zauzvrat dobijam premotavanje (stari svet je netaknut), lako testiranje i sigurnost da sistem ne može greškom da pokvari tuđe podatke.
 
@@ -256,7 +259,7 @@ ECS (entity-component-system) deli igru na tri vrste stvari. Entitet je samo ide
 `requestAnimationFrame` zove petlju onoliko puta koliko monitor osvežava sliku: 60, 120 ili 144 puta u sekundi. Kad bi se po pozivu radio jedan korak, igra bi na brzom monitoru bila dvostruko brža. Zato `petlja (linija 486)` iz vremena `sada` računa koliko je koraka dospelo (`TRAJANJE_KORAKA (linija 334)` = 1000/60 ms, podeljeno sa `stanje.brzina`) i pravi ih `while` petljom, pa tek onda crta. Posle duže pauze (drugi tab, više od 250 ms) vreme se resetuje da igra ne bi nadoknađivala stotine koraka. Posledica je da se brojevi u igri (pauza oružja, trajanje metka, 600 frejmova istorije) uvek mere u koracima pri 60 u sekundi pri brzini 1×, na svakom računaru isto.
 
 **Zašto testovi traže http i kako se pokreću?**
-`test.html` učitava `Arena.html` preko `fetch`, a browser ne dozvoljava `fetch` za fajlove sa `file://` adrese (bezbednosno ograničenje), pa stranica mora da se otvori preko lokalnog servera. Iz korena arhive (`Sve`) pokrenem `python -m http.server 8765`, pa u browseru otvorim `http://localhost:8765/funkcionalno%20programiranjee/FP/Projekat/test.html`. Stranica ispisuje `SVE PROLAZI (69)` ili spisak testova koji padaju. Testovi postavljaju `window.TESTIRANJE = true`, zato `Arena.html` ne pokreće igru (`if (!window.TESTIRANJE) pokreni();`, poslednja linija skripte), nego samo definiše funkcije.
+`test.html` učitava `Arena.html` preko `fetch`, a browser ne dozvoljava `fetch` za fajlove sa `file://` adrese (bezbednosno ograničenje), pa stranica mora da se otvori preko lokalnog servera. Iz korena arhive (`Sve`) pokrenem `python -m http.server 8765`, pa u browseru otvorim `http://localhost:8765/funkcionalno%20programiranjee/FP/Projekat/test.html`. Stranica ispisuje `SVE PROLAZI (70)` ili spisak testova koji padaju. Testovi postavljaju `window.TESTIRANJE = true`, zato `Arena.html` ne pokreće igru (`if (!window.TESTIRANJE) pokreni();`, poslednja linija skripte), nego samo definiše funkcije.
 
 ---
 
@@ -272,7 +275,9 @@ ECS (entity-component-system) deli igru na tri vrste stvari. Entitet je samo ide
 | N | nova igra sa sledećim semenom | `novaIgra (linija 350)`: `stanje.seme` je 1, 2, 3 …, a `promesaj` ga razbacuje, pa susedna semena daju vidno različite talase. Isto seme uvek daje istu igru, drugo seme daje druge talase. Tema, autopilot i brzina ostaju. |
 | Enter | nova igra posle kraja | isto kao N, samo kad je igra završena |
 
-Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra sama i brzo; pritisnem N da vidim drugo seme (drugačiji talasi, isti autopilot); pa R da premotam i pokažem da je prošlost samo niz sačuvanih svetova. Pošto autopilot nema slučajnosti (isti svet daje iste komande), posle premotavanja i puštanja R igra ponovo ide istim potezima.
+Svako učitavanje stranice je druga igra (nasumično seme sa sata, prikazano u traci iznad platna). Da ponovim tačno istu igru, otvorim `Arena.html#<seme>`, npr. `Arena.html#4821`; taster N daje sledeće seme (+1). Tasteri + i − rade i na srpskom rasporedu (ukucani znak ili fizički taster), a puca samo levo dugme miša.
+
+Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra sama i brzo; pritisnem N da vidim drugo seme (drugačiji talasi, isti autopilot); pa R da premotam i pokažem da je prošlost samo niz sačuvanih svetova. Pošto autopilot nema slučajnosti (isti svet daje iste komande), posle premotavanja i puštanja R igra ponovo ide istim potezima. Privlačenje ka centru u `kaCentru` je 0.0001 (ranije 0.00002): izmereno je da autopilot sa slabijim privlačenjem na većini semena završi zaglavljen u uglu, a jače ga drži podalje od uglova.
 
 ---
 
@@ -305,7 +310,7 @@ Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra s
 ## Poznata ograničenja
 
 - Ovo je moj projekat i nijedan odgovor u ovom dokumentu nije zvaničan ključ; proveri ga sa profesorovim primerom (`Vezbe9(FlappyBird).html`) ako se nešto ne slaže.
-- Učitavanje stranice uvek počinje od semena 1 (`pokreni (linija 455)`: `pocetnoStanje(1)`), pa je prvi talas uvek isti. Taster N ili Enter posle kraja daje seme 2, 3, … (`novaIgra (linija 350)`: `stanje.seme + 1`); to je seme igre, a ne seme sveta koje troše talasi i čestice (seme sveta je `promesaj(seme)`, da susedna semena ne daju skoro iste talase). Isto seme uvek daje istu igru, a prikazano je u traci iznad platna.
+- Svako učitavanje stranice počinje od drugog semena: sa sata ili iz adrese (`pokreni (linija 455)`, linija 456). Tvrdnja „isto seme, ista igra” proverena je samo u Chrome-u; drugi browseri mogu da daju drugačiji poslednji bit za `Math.hypot`, `cos` i `sin`. Taster N ili Enter posle kraja daje seme 2, 3, … (`novaIgra (linija 350)`: `stanje.seme + 1`); to je seme igre, a ne seme sveta koje troše talasi i čestice (seme sveta je `promesaj(seme)`, da susedna semena ne daju skoro iste talase). Isto seme uvek daje istu igru, a prikazano je u traci iznad platna.
 - Ograničenje veličine fajla `Arena.html` je 500 linija, po odluci korisnika (prvobitno 480).
 - Jedan metak koji istovremeno preklapa dva protivnika šteti obojici: `collisionSystem (linija 180)` pravi po jedan pogodak za svakog preklopljenog protivnika, a metak se troši jednom.
 - Protivnici nastaju na ivici arene (`waveSystem (linija 294)`: izbor ivice), ali nikad bliže od 150 px igraču: ako bi tačka bila bliže, uzima se simetrična tačka kroz centar arene (`RAZMAK_TALASA`); `movementSystem` ih odmah drži unutar arene.
@@ -314,10 +319,10 @@ Kako pokazati autopilota: uključim P, pa nekoliko puta + da se vidi kako igra s
 
 ## Objava (tek posle odbrane, uz izričito odobrenje)
 
-Ništa od ovoga se ne radi pre odbrane i bez mog izričitog odobrenja. Ovde je samo uputstvo.
+Ništa od ovoga se ne radi pre odbrane i bez mog izričitog odobrenja. Ovde je samo uputstvo. Odnosi se na sajt portfolija, ne na privatni GitHub repo ovog projekta.
 
 1. Otvori repo portfolija (lokalnu kopiju).
 2. Kopiraj `Arena.html` iz ovog foldera u repo portfolija kao `public/arena/index.html`.
-3. Ne objavljuju se: `test.html`, `mockup-izgled.html`, snimci ekrana (`snimci/neon.jpg`, `snimci/retro.jpg`) i svi `.md` fajlovi (`ODBRANA.md`, `DIZAJN.md`, `PLAN.md`).
+3. Ne objavljuju se: `test.html`, `mockup-izgled.html`, snimci ekrana (`snimci/neon.jpg`, `snimci/retro.jpg`) i svi `.md` fajlovi (`ODBRANA.md`, `DIZAJN.md`, `PLAN.md`) ne idu na sajt portfolija; u privatnom GitHub repou projekta ostaju kao i svi ostali fajlovi.
 4. Proveri da link `← Projekti` u dnu stranice (`href="/"`) vodi na početnu stranu portfolija.
 5. Tek tada, na izričit zahtev, commit i objava u repou portfolija.

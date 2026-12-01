@@ -1,9 +1,9 @@
 Arena - testovi
-Vreme:   2026-12-01 21:00:51
+Vreme:   2026-12-01 21:17:18
 Chrome:  158.0.8127.37
 Fajl:    test.html (testira Arena.html)
 
-SVE PROLAZI (69)
+SVE PROLAZI (70)
 ✓ pipe primenjuje sleva nadesno
 ✓ pipe bez funkcija vraća ulaz
 ✓ sledeci je deterministican
@@ -67,6 +67,7 @@ SVE PROLAZI (69)
 ✓ okvir: posle kraja igra stoji, R je vraca
 ✓ okvir: autopilot igra sam 600 frejmova i osvaja poene
 ✓ okvir: autopilot zavrsava prvi talas
+✓ okvir: isto seme, ista igra; autopilot ne gleda tastaturu; premotavanje pa ponovo isto
 ✓ prekidaci
 ✓ novaIgra cuva temu i autopilot
 ✓ novaIgra: sledece seme, ista brzina
@@ -74,4 +75,4 @@ SVE PROLAZI (69)
 ✓ promeniBrzinu: duplo, pola i granice
 ✓ teme imaju ista polja
 
-Rezultat: SVE PROLAZI (69)
+Rezultat: SVE PROLAZI (70)
