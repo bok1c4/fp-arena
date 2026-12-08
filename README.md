@@ -1,4 +1,8 @@
-# Arena — an ECS engine in functional JavaScript
+# fp-arena
+
+Top-down arena shooter on a small ECS engine in functional JavaScript: one HTML file, with rewind and replay.
+
+`web` · `JavaScript` `ECS` · [bok1c4.com](https://bok1c4.com/#work)
 
 ![Demo](snimci/demo.gif)
 
